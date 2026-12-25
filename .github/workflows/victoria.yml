@@ -31,6 +31,7 @@ jobs:
       - name: Pack it and publish it
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
+          touch cities/victoria/tiles.env   # a first pack has none, and the script stops without it
           sh tools/pack-city.sh
           sed -i "s#^CITY_URL=.*#CITY_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/city#" cities/victoria/tiles.env
           gh release view city >/dev/null 2>&1 || gh release create city --title "Victoria, baked" --notes "The baked map of Victoria. (c) OpenStreetMap contributors (ODbL), Overture Maps Foundation, Natural Resources Canada."

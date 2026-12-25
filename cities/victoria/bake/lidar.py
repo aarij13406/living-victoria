@@ -18,7 +18,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'bake'))
 from geo import GX0, TILE, TX0, TX1, TY0, TY1, fwd, inv
 
-SOURCE = os.environ.get('LIDAR_SOURCE') or '/vsicurl/https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/2_3-mosaic-1m-%s.tif'
+SOURCE = os.environ.get('LIDAR_SOURCE') or '/vsicurl/https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/1_3-mosaic-1m-%s.tif'
 G = sys.argv[1]; N_END = (TY1 + 1) * TILE; t0 = time.time()
 def log(*a): print(f'[{time.time() - t0:6.1f}] lidar:', *a, flush=True)
 
