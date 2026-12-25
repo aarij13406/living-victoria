@@ -165,7 +165,7 @@
     "standing": "Made by Muhammad Aarij with UVEC, the UVic Entrepreneurship Club, using AI-assisted development. Not affiliated with or endorsed by BC Transit, BC Ferries, the City of Victoria, the University of Victoria any company shown or any data provider. Not for navigation, safety or travel decisions.",
     "more": ["Who builds here: Victoria’s startups, companies and the groups that back them, from the map UVEC keeps at uvec.ca/map. Add one there and it appears here.", "The places panel has founder walks, a tour of ocean tech, and UVEC’s year in the places it happened.", "Swartz Bay’s card shows the next sailings and how full they are. The harbour rises and falls with the tide gauge at Victoria Harbour."]
   },
-  "home": "https://victoria.uvec.ca",
+  "home": "https://living-victoria.aarij13406.workers.dev",
   "embed": ["https://uvec.ca", "https://www.uvec.ca"],
   "repo": "https://github.com/aarij13406/living-victoria",
   "by": {
