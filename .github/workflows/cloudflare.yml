@@ -1,0 +1,31 @@
+# Runs the Cloudflare version in Cloudflare's own runtime, against the live feeds, and says how it did.
+name: Try on Cloudflare's runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cf/**', 'server/src/**', 'shared/**', 'cities/victoria/**', 'wrangler.jsonc', 'tools/cloudflare.mjs', '.github/workflows/cloudflare.yml']
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { CITY: victoria, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1, WRANGLER_SEND_METRICS: 'false' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:cf
+      - run: npx wrangler deploy --dry-run
+      - name: Run it for four minutes with a viewer
+        run: |
+          (npx wrangler dev --port 8799 > dev.log 2>&1 &)
+          for i in $(seq 1 40); do curl -fs localhost:8799/api/health > /dev/null && break; sleep 2; done
+          (timeout 230 curl -sN -H 'accept-encoding: gzip' localhost:8799/api/stream > stream.gz || true) &
+          for i in 1 2 3 4; do sleep 55; curl -s localhost:8799/api/health; echo; ps -C workerd -o rss=,time= | sort -n | tail -1; done
+          sleep 12; ls -l stream.gz; gunzip -c stream.gz 2>/dev/null | grep -c '^event: d' || true
+          curl -s localhost:8799/api/snapshot | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const d=JSON.parse(s),c={};for(const e of d.up)c[e.source]=(c[e.source]??0)+1;for(const e of d.ev)c[e.source]=(c[e.source]??0)+1;console.log(s.length,c,d.env.map(e=>e.key),d.obs.map(o=>o.text));for(const h of d.health)console.log(h.id,h.state,h.error??'')})"
+          curl -s localhost:8799/api/history/range | head -c 300; echo
+          grep -i 'error\|exceeded' dev.log | sort | uniq -c | head -20 || true
+          curl -fs localhost:8799/api/health | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.exit(JSON.parse(s).sources.ok>10?0:1))"

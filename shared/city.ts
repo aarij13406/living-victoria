@@ -95,6 +95,8 @@ export interface City {
    * under it, and `credit` a [text, address] link to the service that sends the mail.
    */
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
+  /** other sites that may show this city in a frame, as https origins (Cloudflare hosting, tools/cloudflare.mjs) */
+  embed?: string[];
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
 }
@@ -144,6 +146,7 @@ export function check(c: any, id: string): City {
   if (c.units !== undefined && c.units !== 'us' && c.units !== 'metric') bad('"units" is "us" or "metric"');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
+  if (c.embed !== undefined && (!Array.isArray(c.embed) || !c.embed.every((x: unknown) => web(x) && new URL(x as string).origin === x))) bad('"embed" lists https origins, such as "https://example.org"');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');

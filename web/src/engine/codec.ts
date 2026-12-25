@@ -14,6 +14,11 @@ export function decodeTile(buf: ArrayBuffer): { head: any; s: Sections } {
   for (const [k, [off, n, t, c]] of Object.entries<any>(head.s)) s[k] = t === 'i2' ? unI2(src, o + off, n / c, c) : t === 'u1' ? unU1(src, o + off, n / c, c) : t === 'u2' ? unU2(src, o + off, n) : unU4(src, o + off, n);
   delete head.s; return { head, s };
 }
+/** A host that cannot send files as gzip sends the gzip itself: known by how it starts, and unpacked here. */
+export async function unpacked(r: Response): Promise<ArrayBuffer> {
+  const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, Math.min(3, b.byteLength));
+  return h[0] === 0x1f && h[1] === 0x8b && h[2] === 8 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+}
 export function decodeHeight(buf: ArrayBuffer, w: number, h: number): Int16Array {
   const src = new Uint8Array(buf); if (new DataView(buf).getUint32(0) !== 0x4c424832) return new Int16Array(buf); // "LBH2"
   const d = unI2(src, 4, w * h, 1); for (let r = 0; r < h; r++) { let v = 0; for (let i = r * w, e = i + w; i < e; i++) { v = (v + d[i]) | 0; d[i] = v; } } return d;

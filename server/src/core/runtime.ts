@@ -22,7 +22,7 @@ export class Runner {
   private keep: { at: number; newest?: number; ent: Record<string, any[]>; ev: Record<string, any[]>; env: Record<string, any> } = { at: 0, ent: {}, ev: {}, env: {} };
   private get slow() { return !!this.adapter.poll && this.adapter.intervalMs >= 5 * 60e3; }
 
-  constructor(public adapter: Adapter, private store: Store, private db: Db | null, private env = process.env) {
+  constructor(public adapter: Adapter, private store: Store, private db: Db | null, private env = process.env, /** how the next poll is waited for; a host without long timers brings its own */ private later: (f: () => void, ms: number) => NodeJS.Timeout = setTimeout) {
     const a = adapter, id = a.id;
     this.http = new Http(this.abort.signal);
     this.health = { id, state: 'starting', failures: 0, entities: 0, events: 0, intervalMs: a.intervalMs };
@@ -48,7 +48,7 @@ export class Runner {
     const missing = (this.adapter.requires ?? []).filter((k) => !this.env[k]);
     if (missing.length) { Object.assign(this.health, { state: 'dormant', missing }); this.store.setHealth({ ...this.health }); return; }
     const wait = this.restore(); this.store.setHealth({ ...this.health });
-    this.timer = setTimeout(() => this.tick(), Math.max(delay, wait));
+    this.timer = this.later(() => this.tick(), Math.max(delay, wait));
   }
   /** Reload the last good result; returns how long until this source is due again. */
   private restore(): number {
@@ -85,7 +85,7 @@ export class Runner {
     Object.assign(h, this.store.countBy(a.id));
     this.store.setHealth({ ...h });
     try { this.db?.writeHealth(h, good); } catch { /* history is optional */ }
-    if (!this.abort.signal.aborted) this.timer = setTimeout(() => this.tick(), wait);
+    if (!this.abort.signal.aborted) this.timer = this.later(() => this.tick(), wait);
   }
   get staleAfter() { return this.adapter.staleAfterMs ?? this.adapter.intervalMs * 4; }
   /** Called periodically: a source that silently stopped succeeding must not look healthy. */
