@@ -36,13 +36,20 @@ export function fireEvents(points: any[], polys: any[], now: number): CityEvent[
   });
 }
 
+/** The list of fires as points is refused at times (25 December 2026, HTTP 400) while their outlines are served: the outline's middle then stands for the point. */
+export const fromOutlines = (polys: any[]) => polys.flatMap((f) => {
+  const o = outline(f.geometry), p = f.properties; if (!o) return [];
+  return [{ properties: { ...p, LATITUDE: o.reduce((s, q) => s + q[0], 0) / o.length, LONGITUDE: o.reduce((s, q) => s + q[1], 0) / o.length, CURRENT_SIZE: p.FIRE_SIZE_HECTARES ?? 0 } }];
+});
+
 export default defineAdapter({
   id: 'wildfires-bc',
   intervalMs: 15 * 60e3,
   staleAfterMs: 2 * 3600e3,
   async poll(ctx) {
-    const [a, b] = await Promise.all(['PROT_CURRENT_FIRE_PNTS_SP', 'PROT_CURRENT_FIRE_POLYS_SP'].map((l) => ctx.json<{ features?: any[] }>(query(l), { timeoutMs: 40e3 })));
-    if (!a.features || !b.features) throw new Error('BC wildfire service: no feature list');
-    ctx.setEvents(fireEvents(a.features, b.features, Date.now()));
+    const [a, b] = await Promise.allSettled(['PROT_CURRENT_FIRE_PNTS_SP', 'PROT_CURRENT_FIRE_POLYS_SP'].map((l) => ctx.json<{ features?: any[] }>(query(l), { timeoutMs: 40e3 })));
+    const pts = a.status === 'fulfilled' ? a.value.features : undefined, polys = b.status === 'fulfilled' ? b.value.features : undefined;
+    if (!pts && !polys) throw a.status === 'rejected' ? a.reason : new Error('BC wildfire service: no feature list');
+    ctx.setEvents(fireEvents(pts ?? fromOutlines(polys!), polys ?? [], Date.now()));
   },
 });

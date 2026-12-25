@@ -5,6 +5,7 @@ import { weather } from '../adapters/env/weather.ts';
 import { places } from '../adapters/uvec/places.ts';
 import { events } from '../adapters/uvec/events.ts';
 import { LAYERS, layerOfEntity, layerOfEvent } from '../../../web/src/live/layers.ts';
+import { fireEvents, fromOutlines } from '../adapters/env/wildfires.ts';
 import { RULES } from '../rules.ts';
 
 const NOW = Date.parse('2026-12-25T20:06:00Z');
@@ -41,4 +42,7 @@ describe('who builds here', () => {
   const ics = (start: string) => `BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:${start}\nDTEND:20261226T040000Z\nUID:evt-1@x\nSUMMARY:Founders night\nDESCRIPTION:Up-to-date information at: https://luma.com/abc\\n\nLOCATION:Glitch\\, 757 Yates St\nGEO:48.4259;-123.3\n 629\nEND:VEVENT\nEND:VCALENDAR`;
   it('shows what is ahead on the calendar where it happens, and not what is over', () => { const [e] = events(ics('20261226T020000Z'), NOW); expect(e).toMatchObject({ title: 'Founders night', lat: 48.4259, lon: -123.3629, url: 'https://luma.com/abc', severity: 1 }); expect(layerOfEvent(e)?.id).toBe('uvec-events'); expect(events(ics('20261226T020000Z'), NOW + 10 * 3600e3)).toEqual([]); });
   it('lists its own layers first', () => { expect(LAYERS.slice(0, 4).map((l) => l.group)).toEqual(Array(4).fill('Who builds here')); });
+});
+describe('wildfires', () => {
+  it('are still placed when only their outlines are served', () => { const f = { geometry: { type: 'Polygon', coordinates: [[[-123.5, 48.5], [-123.4, 48.5], [-123.4, 48.6], [-123.5, 48.6], [-123.5, 48.5]]] }, properties: { FIRE_NUMBER: 'V1', FIRE_STATUS: 'Being Held', FIRE_SIZE_HECTARES: 12 } }; const [e] = fireEvents(fromOutlines([f]), [f], NOW); expect(e).toMatchObject({ severity: 2 }); expect(e.detail).toContain('12 hectares'); expect(e.lat).toBeCloseTo(48.54, 1); });
 });
