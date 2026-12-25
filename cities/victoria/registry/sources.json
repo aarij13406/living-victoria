@@ -196,5 +196,53 @@
   "tested": null,
   "limitations": "The addresses are those of the public DriveBC site, not a documented interface. Not yet polled for Victoria.",
   "adapter": "cities/victoria/adapters/roads/cams.ts"
+ },
+ {
+  "provider": "UVEC, the UVic Entrepreneurship Club",
+  "auth": "none",
+  "pricing": "free",
+  "observedLatency": null,
+  "status": "integrated",
+  "license": "UVEC’s own; used by the club that publishes it",
+  "id": "uvec-places",
+  "name": "Who builds in Victoria",
+  "category": "business",
+  "docs": "https://www.uvec.ca/map",
+  "endpoint": "https://www.uvec.ca/data/companies.json",
+  "dataType": "JSON",
+  "coverage": "Greater Victoria",
+  "rateLimit": "our own; polled every hour",
+  "updateFrequency": "when UVEC edits it",
+  "class": "static",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "149 places, 112 with an address: 20 startups, 64 companies, 28 that support founders"
+  },
+  "limitations": "Kept by hand by students from public pages; can be out of date. Places with no public address are left off.",
+  "adapter": "cities/victoria/adapters/uvec/places.ts"
+ },
+ {
+  "provider": "UVEC, the UVic Entrepreneurship Club",
+  "auth": "none",
+  "pricing": "free",
+  "observedLatency": null,
+  "status": "integrated",
+  "license": "UVEC’s own; used by the club that publishes it",
+  "id": "uvec-events",
+  "name": "The UVEC events calendar",
+  "category": "culture",
+  "docs": "https://luma.com/uvec",
+  "endpoint": "https://www.uvec.ca/luma.ics",
+  "dataType": "iCalendar",
+  "coverage": "Greater Victoria",
+  "rateLimit": "our own; polled every 30 min",
+  "updateFrequency": "when an event changes",
+  "class": "scheduled",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "16 events from September to December 2026, 15 of them with a place; none ahead"
+  },
+  "limitations": "Events of UVEC and of others it lists.",
+  "adapter": "cities/victoria/adapters/uvec/events.ts"
  }
 ]

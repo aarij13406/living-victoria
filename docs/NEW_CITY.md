@@ -131,6 +131,9 @@ it reads the tide gauge on the waterfront, and the harbor in the scene rises and
 A feed in your folder with the same name as an engine feed replaces it. Boston does this for the weather, with the station at
 its airport in place of the model.
 
+A feed that fits none of the engine's layers can have one of its own: add it to `city.json` → `"layers"` and give its things
+`props.layer` with that id.
+
 ## 6. What the city notices
 
 `cities/<id>/rules.ts` exports `RULES`: small functions that read across sources and say something true, such as a gale

@@ -4,7 +4,7 @@
   "name": "Victoria",
   "title": "Living Victoria",
   "region": "Greater Victoria and the Saanich Peninsula",
-  "description": "A miniature Victoria, British Columbia, that runs on the real city’s data, from the Inner Harbour to Swartz Bay.",
+  "description": "A miniature Victoria, British Columbia, that runs on the real city’s data, with the people who build here on the map.",
   "tz": "America/Fort_Nelson",
   "center": { "lat": 48.4284, "lon": -123.3656 },
   "bounds": { "south": 48.35, "west": -123.62, "north": 48.72, "east": -123.2 },
@@ -26,12 +26,7 @@
     ]
   },
   "transit": [
-    {
-      "id": "bct-victoria",
-      "name": "BC Transit Victoria",
-      "vehicles": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48",
-      "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48"
-    }
+    { "id": "bct-victoria", "name": "BC Transit Victoria", "vehicles": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48", "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48" }
   ],
   "view": {
     "open": { "x": -252, "z": 689, "dist": 3600, "az": 25, "tilt": 27 },
@@ -129,7 +124,7 @@
   },
   "text": {
     "picture": "Victoria’s Inner Harbour and downtown as a 3D miniature",
-    "searchHint": "Try “Inner Harbour”, “UVic”, “Swartz Bay”, “Route 4” or “tide”.",
+    "searchHint": "Try a startup, “Ocean tech”, “UVic”, “Swartz Bay” or “tide”.",
     "layers": {
       "commuter": "Trains",
       "sea": "Ferries, ships and boats",
@@ -161,16 +156,24 @@
       ["adsb.lol", "https://adsb.lol/"],
       " (ODbL) and adsb.fi. Ships: Open Waters AIS. Wildlife: ",
       ["iNaturalist", "https://www.inaturalist.org/"],
+      ". Startups, companies, walks and events: ",
+      ["UVEC", "https://www.uvec.ca/map"],
       ". Several British Columbia feeds were written for ",
       ["Living Okanagan", "https://github.com/stmorris13-YLW/living-okanagan"],
       "."
     ],
-    "standing": "A student project of the UVic Entrepreneurship Club, built with AI-assisted development. Not affiliated with or endorsed by BC Transit, BC Ferries, the City of Victoria, the University of Victoria or any data provider. Not for navigation, safety or travel decisions.",
-    "more": ["Swartz Bay’s card shows the next sailings and how full they are. The harbour rises and falls with the tide gauge at Victoria Harbour."]
+    "standing": "Made by Muhammad Aarij with UVEC, the UVic Entrepreneurship Club, using AI-assisted development. Not affiliated with or endorsed by BC Transit, BC Ferries, the City of Victoria, the University of Victoria any company shown or any data provider. Not for navigation, safety or travel decisions.",
+    "more": ["Who builds here: Victoria’s startups, companies and the groups that back them, from the map UVEC keeps at uvec.ca/map. Add one there and it appears here.", "The places panel has founder walks, a tour of ocean tech, and UVEC’s year in the places it happened.", "Swartz Bay’s card shows the next sailings and how full they are. The harbour rises and falls with the tide gauge at Victoria Harbour."]
   },
   "repo": "https://github.com/aarij13406/living-victoria",
   "by": {
-    "name": "UVEC, the UVic Entrepreneurship Club",
+    "name": "Muhammad Aarij",
     "url": "https://www.uvec.ca"
-  }
+  },
+  "layers": [
+    { "id": "startups", "name": "Startups", "group": "Who builds here", "icon": "star", "color": "#f5aa1c", "far": 9 },
+    { "id": "companies", "name": "Companies", "group": "Who builds here", "icon": "venue", "color": "#d9372b", "far": 5 },
+    { "id": "founder-support", "name": "Help for founders", "group": "Who builds here", "icon": "flag", "color": "#26a739", "far": 9 },
+    { "id": "uvec-events", "name": "Events on the UVEC calendar", "group": "Who builds here", "icon": "note", "color": "#054bad", "far": 30 }
+  ]
 }

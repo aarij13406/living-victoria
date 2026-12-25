@@ -77,6 +77,12 @@ export interface City {
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };
+  /**
+   * Layers of this city's own, for feeds that fit none of the engine's: listed first in the Layers panel under `group`. A feed
+   * puts a thing on one by giving it `props.layer` with the layer's id. `icon` is one of the engine's (world.ts), `color` a hex
+   * colour, `far` how far out it still shows (metres to a pixel; 1.5 is a few streets, 14 the whole city).
+   */
+  layers?: { id: string; name: string; group: string; icon: string; color: string; far: number; on?: boolean; note?: string }[];
   /** where the code is, for the About panel */
   repo?: string;
   /** who made this city's site: shown as "by <name>" under the title and in About, linked when there is a `url` */
@@ -142,6 +148,7 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  if (c.layers !== undefined && (!Array.isArray(c.layers) || c.layers.some((l: any) => !/^[a-z0-9-]+$/.test(l?.id ?? '') || !['name', 'group', 'icon'].every((k) => typeof l[k] === 'string' && l[k]) || !/^#[0-9a-f]{6}$/i.test(l.color ?? '') || !(l.far > 0)))) bad('"layers" need an id (lowercase letters, digits and hyphens), a name, a group, an icon, a "#rrggbb" color and a far above 0');
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   return c as City;
 }

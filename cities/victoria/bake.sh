@@ -9,4 +9,5 @@ V=$ROOT/.geo/venv-world; PY=$V/bin/python
 [ -x "$PY" ] || { uv venv -q --python 3.12 "$V"; uv pip install -q --python "$PY" -r $B/requirements.txt; }
 [ -s "$G/overture/water.parquet" ] || "$PY" $B/fetch_overture.py "$G/overture"
 if [ ! -s "$G/lidar.done" ]; then "$PY" cities/victoria/bake/lidar.py "$G" && date > "$G/lidar.done" || echo "::warning::the laser survey was not used; heights are estimates"; fi
-exec sh $B/world.sh
+sh $B/world.sh
+"$PY" cities/victoria/bake/tours.py "$OUT" || echo "::warning::uvec.ca could not be read; the city has no tours"

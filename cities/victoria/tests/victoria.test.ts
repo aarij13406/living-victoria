@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { level, turns } from '../adapters/water/tide.ts';
 import { clock, terminal } from '../adapters/transit/ferries.ts';
 import { weather } from '../adapters/env/weather.ts';
+import { places } from '../adapters/uvec/places.ts';
+import { events } from '../adapters/uvec/events.ts';
+import { LAYERS, layerOfEntity, layerOfEvent } from '../../../web/src/live/layers.ts';
 import { RULES } from '../rules.ts';
 
 const NOW = Date.parse('2026-12-25T20:06:00Z');
@@ -28,4 +31,14 @@ describe('what the city notices', () => {
   const run = (env: Record<string, any>, events: any[] = []) => { const out: any[] = []; for (const r of RULES) r.run({ now: NOW, env: (k: string) => env[k], events: () => events, entities: () => [], emit: (o: any) => out.push(o) } as any); return out; };
   it('says nothing on a calm day with no data', () => { expect(run({})).toEqual([]); });
   it('sets a cancelled sailing beside the wind without claiming a cause', () => { const o = run({ weather: { windMps: 15, gustMps: 22, windDir: 130 } }, [{ id: 'a', source: 'ferries-swartz-bay', severity: 2 }]); expect(o.find((x) => x.id === 'ferry')).toMatchObject({ certainty: 'correlation' }); });
+});
+describe('who builds here', () => {
+  const p = (id: string, category: string, lat: number | null, lng: number | null) => ({ id, name: id, category, sector: 'Ocean tech', blurb: 'Makes things.', website: 'https://example.org/', address: '1 Fort St, Victoria, BC', lat, lng });
+  it('puts each place on its layer, apart from its neighbours, and leaves off what has no address', () => {
+    const l = places([p('a', 'startup', 48.4247, -123.3634), p('b', 'support', 48.4247, -123.3634), p('c', 'company', null, null), p('d', 'other', 48.42, -123.36)], NOW); expect(l.map((e) => layerOfEntity(e)?.name)).toEqual(['Startups', 'Help for founders']);
+    expect(l[0].lat).not.toBe(l[1].lat); expect(l[0].props['Same address']).toBe('b');
+  });
+  const ics = (start: string) => `BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:${start}\nDTEND:20261226T040000Z\nUID:evt-1@x\nSUMMARY:Founders night\nDESCRIPTION:Up-to-date information at: https://luma.com/abc\\n\nLOCATION:Glitch\\, 757 Yates St\nGEO:48.4259;-123.3\n 629\nEND:VEVENT\nEND:VCALENDAR`;
+  it('shows what is ahead on the calendar where it happens, and not what is over', () => { const [e] = events(ics('20261226T020000Z'), NOW); expect(e).toMatchObject({ title: 'Founders night', lat: 48.4259, lon: -123.3629, url: 'https://luma.com/abc', severity: 1 }); expect(layerOfEvent(e)?.id).toBe('uvec-events'); expect(events(ics('20261226T020000Z'), NOW + 10 * 3600e3)).toEqual([]); });
+  it('lists its own layers first', () => { expect(LAYERS.slice(0, 4).map((l) => l.group)).toEqual(Array(4).fill('Who builds here')); });
 });

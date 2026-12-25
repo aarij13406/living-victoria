@@ -1,8 +1,8 @@
 # Data sources
 
-Generated 2026-12-25 19:20 UTC by `npm run registry` from the registry files. Do not edit by hand; edit the registry.
+Generated 2026-12-25 19:39 UTC by `npm run registry` from the registry files. Do not edit by hand; edit the registry.
 
-**19 sources investigated.** 16 integrated with no credentials, 3 integrated but waiting for a key, 0 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 0 rejected.
+**21 sources investigated.** 18 integrated with no credentials, 3 integrated but waiting for a key, 0 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 0 rejected.
 
 Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulated*. "Age" is how old the newest observation was when we last heard from the source. Full fields (endpoints, limits, licenses, caveats) are in the registry files and in the app under data sources.
 
@@ -14,11 +14,13 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | AIS Stream | AIS position and static messages over websocket | AISSTREAM_API_KEY (free at aisstream.io) |
 | AISHub data exchange | Latest vessel positions JSON | AISHUB_USERNAME (run and share an AIS receiver) |
 
-## Integrated (16)
+## Integrated (18)
 
 | Source | Provider | Class | State | Age | Response | License | Known limitations |
 |---|---|---|---|---|---|---|---|
 | [Live aircraft positions (adsb.fi, fallback adsb.lol)](https://github.com/adsbfi/opendata) | adsb.fi / adsb.lol | live | – | – | ~0.2 s HTTP, position a… | adsb.fi: personal, non-commercial use, must cite and link a… | PIA, LADD, military, government, police, medical and unowned rotorcraft are withheld. Private aircraft carry a salted id and no registratio… |
+| [Who builds in Victoria](https://www.uvec.ca/map) | UVEC, the UVic Entrepreneurship Club | static | – | – | – | UVEC’s own; used by the club that publishes it | Kept by hand by students from public pages; can be out of date. Places with no public address are left off. |
+| [The UVEC events calendar](https://luma.com/uvec) | UVEC, the UVic Entrepreneurship Club | scheduled | – | – | – | UVEC’s own; used by the club that publishes it | Events of UVEC and of others it lists. |
 | [Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) | USGS | live | – | – | 0.29 s | US Government work, public domain | Small events can appear hours later, after review. |
 | [Wildfires and their perimeters](https://catalogue.data.gov.bc.ca/dataset/bc-wildfire-fire-locations-current) | BC Wildfire Service | near-real-time | – | – | – | Open Government Licence – British Columbia (as reported; re… | Never a source for evacuation alerts or orders. Not yet polled for Victoria. |
 | [Wildlife seen in the last 48 h](https://api.inaturalist.org/v2/docs/) | iNaturalist | near-real-time | – | – | 0.69 to 1.2 s | per observation, mostly CC BY-NC | People excluded by taxon. Positions rounded to 100 m, obscured ones to 0.1 degree and kept obscured. No observer names; photos only when CC… |
