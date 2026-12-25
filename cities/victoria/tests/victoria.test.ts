@@ -31,6 +31,7 @@ describe('the weather', () => {
 describe('what the city notices', () => {
   const run = (env: Record<string, any>, events: any[] = []) => { const out: any[] = []; for (const r of RULES) r.run({ now: NOW, env: (k: string) => env[k], events: () => events, entities: () => [], emit: (o: any) => out.push(o) } as any); return out; };
   it('says nothing on a calm day with no data', () => { expect(run({})).toEqual([]); });
+  it('calls the sea high only against the highest tide predicted, not just the next', () => { expect(run({ tide: { levelM: 3.3, top: 3.2, next: [] } })).toEqual([]); expect(run({ tide: { levelM: 3.6, top: 3.2, next: [] } })[0]).toMatchObject({ id: 'surge', certainty: 'inferred' }); });
   it('sets a cancelled sailing beside the wind without claiming a cause', () => { const o = run({ weather: { windMps: 15, gustMps: 22, windDir: 130 } }, [{ id: 'a', source: 'ferries-swartz-bay', severity: 2 }]); expect(o.find((x) => x.id === 'ferry')).toMatchObject({ certainty: 'correlation' }); });
 });
 describe('who builds here', () => {

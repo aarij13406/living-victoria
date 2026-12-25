@@ -34,8 +34,8 @@ export default defineAdapter({
     const now = Date.now(), hour = Math.floor(now / H) * H;
     const [obs, hilo] = await Promise.allSettled([ctx.json<Row[]>(url('wlo', now - 2 * H, now)), ctx.json<Row[]>(url('wlp-hilo', hour - 12 * H, hour + 36 * H))]);
     if (obs.status === 'rejected') throw obs.reason;
-    const l = level(obs.value), next = (hilo.status === 'fulfilled' ? turns(hilo.value) : []).filter((x) => x.t > now), high = next.find((x) => x.high), low = next.find((x) => !x.high);
-    ctx.env('tide', { levelMsl: +(l.m - MEAN).toFixed(2), levelM: +l.m.toFixed(2), trend: l.trend, rateMPerH: +l.rate.toFixed(2), datum: 'chart datum', station: 'CHS 07120 Victoria Harbour', next: next.slice(0, 4) }, l.t);
+    const l = level(obs.value), all = hilo.status === 'fulfilled' ? turns(hilo.value) : [], next = all.filter((x) => x.t > now), high = next.find((x) => x.high), low = next.find((x) => !x.high);
+    ctx.env('tide', { levelMsl: +(l.m - MEAN).toFixed(2), levelM: +l.m.toFixed(2), trend: l.trend, rateMPerH: +l.rate.toFixed(2), datum: 'chart datum', station: 'CHS 07120 Victoria Harbour', next: next.slice(0, 4), ...(all.length ? { top: Math.max(...all.map((x) => x.m)) } : {}) }, l.t);
     const at = (x: Turn) => `${new Date(x.t).toLocaleTimeString('en-CA', { timeZone: CITY.tz, hour: 'numeric', minute: '2-digit' })}, ${x.m.toFixed(1)} m`;
     ctx.setEntities([{
       id: 'tide-victoria:07120', kind: 'gauge', source: 'tide-victoria', basis: 'observed', label: 'Victoria Harbour tide gauge', ...AT, t: l.t,

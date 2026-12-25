@@ -26,9 +26,9 @@ export const RULES: Rule[] = [
     c.emit({ id: 'tide', kind: 'harbor', text: `${n.high ? 'High' : 'Low'} water in Victoria Harbour is predicted in ${min} ${min === 1 ? 'minute' : 'minutes'}, at ${n.m.toFixed(1)} m.`, certainty: 'observed', ...HARBOUR, weight: 0.5, evidence: c.entities('gauge').filter((e) => e.source === 'tide-victoria') });
   } },
   { id: 'surge', run(c) {
-    // a level above the highest predicted water of the day ahead: weather is holding the sea up
-    const t = c.env('tide'), top = Math.max(...((t?.next as { m: number }[] | undefined) ?? []).map((x) => x.m)); if (!Number.isFinite(top) || !(t.levelM > top + 0.25)) return;
-    c.emit({ id: 'surge', kind: 'harbor', text: `The harbour stands ${Math.round((t.levelM - top) * 100)} cm above the highest water predicted next. Low air pressure or wind may be holding it up.`, certainty: 'inferred', ...HARBOUR, weight: 0.8, evidence: c.entities('gauge').filter((e) => e.source === 'tide-victoria') });
+    // above every high water predicted from 12 hours ago to a day and a half ahead: weather is holding the sea up
+    const t = c.env('tide'), top = t?.top; if (typeof top !== 'number' || !(t.levelM > top + 0.25)) return;
+    c.emit({ id: 'surge', kind: 'harbor', text: `The harbour stands ${Math.round((t.levelM - top) * 100)} cm above the highest tide predicted for these two days. Low air pressure or wind may be holding it up.`, certainty: 'inferred', ...HARBOUR, weight: 0.8, evidence: c.entities('gauge').filter((e) => e.source === 'tide-victoria') });
   } },
   { id: 'air', run(c) {
     const e = c.entities('sensor').filter((x) => x.source === 'air-quality-health').map((x) => ({ x, v: (x.props.readings as { value: number }[] | undefined)?.[0]?.value ?? 0 })).sort((a, b) => b.v - a.v)[0]; if (!e || e.v < 4) return;
