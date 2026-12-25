@@ -26,7 +26,7 @@ export interface RtVehicle { id: string; label?: string; trip?: string; route?: 
 export function vehiclePositions(buf: Buffer): { t?: number; vehicles: RtVehicle[] } {
   const feed = pb(buf), head = msg(feed, 1), vehicles: RtVehicle[] = [];
   for (const e of feed.get(2) ?? []) {
-    if (!Buffer.isBuffer(e)) continue;
+    if (typeof e !== 'object') continue;
     const ent = pb(e), v = msg(ent, 4), pos = msg(v, 2), trip = msg(v, 1), desc = msg(v, 8);
     const lat = num(pos, 1), lon = num(pos, 2); if (lat == null || lon == null || (!lat && !lon)) continue;
     const t = num(v, 5);
