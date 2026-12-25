@@ -3,6 +3,8 @@
 name: Build Victoria
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 11 3 * *'   # once a month: new buildings, streets, walks and events
 permissions:
   contents: write
 concurrency: { group: build-victoria }

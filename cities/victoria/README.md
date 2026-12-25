@@ -10,3 +10,5 @@ Several BC feeds were written for [Living Okanagan](https://github.com/stmorris1
 
 Build the map: Actions > Build Victoria > Run workflow. Run it here: `CITY=victoria sh tools/get-city.sh && CITY=victoria npm run dev`.
 Sources and what has been tested: `registry/sources.json`.
+
+Put it online: `deploy/victoria.sh` sets up one small server behind a Cloudflare Tunnel, and keeps it up to date with this repository.
