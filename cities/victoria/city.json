@@ -1,0 +1,176 @@
+{
+  "v": 1,
+  "id": "victoria",
+  "name": "Victoria",
+  "title": "Living Victoria",
+  "region": "Greater Victoria and the Saanich Peninsula",
+  "description": "A miniature Victoria, British Columbia, that runs on the real city’s data, from the Inner Harbour to Swartz Bay.",
+  "tz": "America/Fort_Nelson",
+  "center": { "lat": 48.4284, "lon": -123.3656 },
+  "bounds": { "south": 48.35, "west": -123.62, "north": 48.72, "east": -123.2 },
+  "sea": [48.15, -123.75, 48.8, -122.95],
+  "air": { "lat": 48.55, "lon": -123.4, "nm": 40 },
+  "units": "metric",
+  "airport": {
+    "icao": "CYYJ",
+    "iata": "YYJ",
+    "name": "Victoria",
+    "lat": 48.6472,
+    "lon": -123.4278,
+    "groundM": 19,
+    "geoidM": -19.4,
+    "runways": [
+      ["03", 48.642392, -123.435418, "21", 48.652298, -123.420919],
+      ["09", 48.65182, -123.439667, "27", 48.646819, -123.411667],
+      ["14", 48.653203, -123.433921, "32", 48.641082, -123.424236]
+    ]
+  },
+  "transit": [
+    {
+      "id": "bct-victoria",
+      "name": "BC Transit Victoria",
+      "vehicles": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48",
+      "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48"
+    }
+  ],
+  "view": {
+    "open": { "x": -252, "z": 689, "dist": 3600, "az": 25, "tilt": 27 },
+    "openPhone": { "x": -252, "z": 689, "dist": 5200, "az": 25, "tilt": 32 }
+  },
+  "places": [
+    [
+      "Inner Harbour",
+      { "x": -326, "z": 689, "dist": 1500, "az": 40, "tilt": 28 }
+    ],
+    [
+      "Parliament Buildings",
+      { "x": -348, "z": 979, "dist": 700, "az": 20, "tilt": 26 }
+    ],
+    [
+      "Downtown",
+      { "x": 7, "z": 211, "dist": 2200, "az": 30, "tilt": 32 }
+    ],
+    [
+      "Chinatown and Johnson Street Bridge",
+      { "x": -326, "z": -67, "dist": 1000, "az": 60, "tilt": 30 }
+    ],
+    [
+      "Fisherman's Wharf",
+      { "x": -1347, "z": 645, "dist": 800, "az": 30, "tilt": 30 }
+    ],
+    [
+      "Ogden Point and the Breakwater",
+      { "x": -1658, "z": 1601, "dist": 1700, "az": 20, "tilt": 28 }
+    ],
+    [
+      "Beacon Hill Park and Dallas Road",
+      { "x": 118, "z": 1824, "dist": 1900, "az": 10, "tilt": 30 }
+    ],
+    [
+      "Craigdarroch Castle",
+      { "x": 1621, "z": 634, "dist": 700, "az": 30, "tilt": 28 }
+    ],
+    [
+      "University of Victoria",
+      { "x": 3989, "z": -3892, "dist": 2000, "az": 20, "tilt": 34 }
+    ],
+    [
+      "Oak Bay",
+      { "x": 4189, "z": 234, "dist": 2600, "az": 60, "tilt": 30 }
+    ],
+    [
+      "Uptown and Highway 1",
+      { "x": -770, "z": -2735, "dist": 2000, "az": 20, "tilt": 34 }
+    ],
+    [
+      "Mount Douglas (PKOLS)",
+      { "x": 1473, "z": -7128, "dist": 3800, "az": 200, "tilt": 24 }
+    ],
+    [
+      "Esquimalt Harbour",
+      { "x": -5136, "z": -734, "dist": 4200, "az": 30, "tilt": 30 }
+    ],
+    [
+      "Langford and Colwood",
+      { "x": -9576, "z": -1735, "dist": 5200, "az": 30, "tilt": 32 }
+    ],
+    [
+      "Victoria Airport",
+      { "x": -4470, "z": -24297, "dist": 4600, "az": 40, "tilt": 28 }
+    ],
+    [
+      "Sidney",
+      { "x": -2472, "z": -24708, "dist": 2600, "az": 70, "tilt": 30 }
+    ],
+    [
+      "Swartz Bay ferry terminal",
+      { "x": -3345, "z": -28956, "dist": 2400, "az": 20, "tilt": 28 }
+    ],
+    [
+      "Whole region",
+      { "x": -2546, "z": -11298, "dist": 62000, "az": 0, "tilt": 48 }
+    ]
+  ],
+  "labels": {
+    "water": [
+      ["Inner Harbour", -659, 523, 8],
+      ["Strait of Juan de Fuca", 414, 4826, 200],
+      ["Haro Strait", 9665, -11298, 120],
+      ["Esquimalt Harbour", -5284, -956, 20],
+      ["Esquimalt Lagoon", -7652, 156, 14],
+      ["Portage Inlet", -4026, -3736, 12],
+      ["Gorge Waterway", -2694, -2068, 10],
+      ["Cadboro Bay", 5743, -2735, 18],
+      ["Oak Bay", 5003, 489, 18],
+      ["Cordova Bay", 2265, -9630, 40],
+      ["Saanich Inlet", -10316, -19082, 90],
+      ["Sidney Channel", 1895, -21306, 60]
+    ]
+  },
+  "text": {
+    "picture": "Victoria’s Inner Harbour and downtown as a 3D miniature",
+    "searchHint": "Try “Inner Harbour”, “UVic”, “Swartz Bay”, “Route 4” or “tide”.",
+    "layers": {
+      "commuter": "Trains",
+      "sea": "Ferries, ships and boats",
+      "cameras": "Highway cameras",
+      "marine": "Marine notices"
+    },
+    "form": "City form is from OpenStreetMap and Overture Maps. Where Natural Resources Canada has surveyed by laser, the ground and buildings with no recorded height follow that survey; other heights are estimated from the kind of building. Colours, windows and trees are stylized.",
+    "buildingRest": "Footprint: OpenStreetMap and Overture. Height: as recorded there, else measured in the NRCan laser survey, else estimated from the kind of building.",
+    "credits": [
+      "Map: ",
+      ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      " (ODbL) and the ",
+      ["Overture Maps Foundation", "https://overturemaps.org/"],
+      ". Terrain: ",
+      ["Mapzen Terrain Tiles", "https://registry.opendata.aws/terrain-tiles/"],
+      " and the ",
+      ["HRDEM Mosaic", "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b"],
+      " of Natural Resources Canada, under the ",
+      ["Open Government Licence – Canada", "https://open.canada.ca/en/open-government-licence-canada"],
+      ". Buses: BC Transit is the source of the data (",
+      ["terms", "https://www.bctransit.com/open-data/terms-of-use"],
+      "). Tides: Canadian Hydrographic Service, Fisheries and Oceans Canada. Sailings: BC Ferries, by way of the unofficial ",
+      ["bcferriesapi.ca", "https://www.bcferriesapi.ca/"],
+      ". Highways and cameras: ",
+      ["DriveBC", "https://www.drivebc.ca/"],
+      "; wildfires: BC Wildfire Service; both under the ",
+      ["Open Government Licence – British Columbia", "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc"],
+      ". Weather, alerts and air quality: Environment and Climate Change Canada. Aircraft: ",
+      ["adsb.lol", "https://adsb.lol/"],
+      " (ODbL) and adsb.fi. Ships: Open Waters AIS. Wildlife: ",
+      ["iNaturalist", "https://www.inaturalist.org/"],
+      ". Several British Columbia feeds were written for ",
+      ["Living Okanagan", "https://github.com/stmorris13-YLW/living-okanagan"],
+      "."
+    ],
+    "standing": "A student project of the UVic Entrepreneurship Club, built with AI-assisted development. Not affiliated with or endorsed by BC Transit, BC Ferries, the City of Victoria, the University of Victoria or any data provider. Not for navigation, safety or travel decisions.",
+    "more": ["Swartz Bay’s card shows the next sailings and how full they are. The harbour rises and falls with the tide gauge at Victoria Harbour."]
+  },
+  "repo": "https://github.com/aarij13406/living-victoria",
+  "by": {
+    "name": "UVEC, the UVic Entrepreneurship Club",
+    "url": "https://www.uvec.ca"
+  }
+}

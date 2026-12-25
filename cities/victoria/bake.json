@@ -1,0 +1,38 @@
+{
+ "osm": "https://download.geofabrik.de/north-america/canada/british-columbia-latest.osm.pbf",
+ "gtfs": [
+  "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48"
+ ],
+ "landmarks": [
+  [
+   "Parliament Buildings|Legislative (Assembly|Building)",
+   "stone",
+   0
+  ],
+  [
+   "Empress",
+   "brick",
+   0
+  ],
+  [
+   "Craigdarroch Castle|Hatley Castle|Christ Church Cathedral",
+   "stone",
+   0
+  ],
+  [
+   "St\\.? Andrew'?s (Cathedral|Presbyterian)|Victoria City Hall|Royal Theatre|McPherson Playhouse",
+   "brick",
+   0
+  ],
+  [
+   "Royal BC Museum|McPherson Library|Mearns Centre",
+   "concrete",
+   0
+  ],
+  [
+   "Lighthouse",
+   "structure",
+   3
+  ]
+ ]
+}

@@ -1,0 +1,59 @@
+# Builds Victoria's map from open data and publishes it as a release, then tries every live feed and takes pictures.
+# Run it from the Actions tab (Build Victoria > Run workflow). It takes about 20 to 40 minutes.
+name: Build Victoria
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: build-victoria }
+env:
+  CITY: victoria
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+  AIRCRAFT_PROVIDER: adsb.lol
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Try every live feed once
+        continue-on-error: true
+        run: npm run probe -- . 60 | cut -c1-600 | tee feeds.txt
+      - run: pipx install uv
+      - name: Bake the map
+        run: npm run bake 2>&1 | tee bake.txt; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Pack it and publish it
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sh tools/pack-city.sh
+          sed -i "s#^CITY_URL=.*#CITY_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/city#" cities/victoria/tiles.env
+          gh release view city >/dev/null 2>&1 || gh release create city --title "Victoria, baked" --notes "The baked map of Victoria. (c) OpenStreetMap contributors (ODbL), Overture Maps Foundation, Natural Resources Canada."
+          gh release upload city release/living-victoria-city-*.tar --clobber
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cities/victoria/tiles.env
+          git diff --cached --quiet || { git commit -m "Pin the baked map of Victoria"; git pull --rebase; git push; }
+      - name: Pictures of the running city
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          npm run build
+          (npm start > server.txt 2>&1 &); sleep 60
+          CHROME=$(command -v google-chrome) STILLS=9 node tools/dev/ci-stills.mjs stills
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### Laser survey"; echo '```'; grep -h "lidar\|warning" bake.txt || echo none; echo '```'; echo "### Feeds"; echo '```'; grep -A1 "■" feeds.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: victoria-report
+          if-no-files-found: ignore
+          path: |
+            stills/
+            feeds.txt
+            bake.txt
+            server.txt

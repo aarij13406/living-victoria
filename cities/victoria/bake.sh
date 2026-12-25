@@ -1,0 +1,12 @@
+#!/bin/sh
+# Victoria's recipe: the worldwide one (tools/bake/world.sh) with Natural Resources Canada's laser survey put in before the
+# city is built: the ground, and the height of buildings that have none recorded. Run through `npm run bake`.
+# If the survey cannot be reached or does not cover the place, the city is built without it, as any other.
+set -e
+: "${ROOT:?run this with: npm run bake}"; cd "$ROOT"; B=tools/bake
+mkdir -p "$G/overture" "$G/ras"
+V=$ROOT/.geo/venv-world; PY=$V/bin/python
+[ -x "$PY" ] || { uv venv -q --python 3.12 "$V"; uv pip install -q --python "$PY" -r $B/requirements.txt; }
+[ -s "$G/overture/water.parquet" ] || "$PY" $B/fetch_overture.py "$G/overture"
+if [ ! -s "$G/lidar.done" ]; then "$PY" cities/victoria/bake/lidar.py "$G" && date > "$G/lidar.done" || echo "::warning::the laser survey was not used; heights are estimates"; fi
+exec sh $B/world.sh
