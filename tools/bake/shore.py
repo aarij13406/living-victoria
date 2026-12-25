@@ -12,5 +12,7 @@ R = 25; x0, n1, w, h = GX0, (TY1 + 1) * TILE, int((GW - 1) * CELL / R), int((GH 
 m = rasterize([(g if g.is_valid else g.buffer(0), 1) for g in oc], out_shape=(h, w), transform=Affine(R, 0, x0, 0, -R, n1), dtype='u1')
 d = ndimage.distance_transform_edt(m) * R; d = ndimage.gaussian_filter(d, 1.0)
 a = np.clip(np.sqrt(d / 2600) * 255 if False else d / 1800 * 255, 0, 255).astype('u1')
+# past the frame the renderer goes on with the edge's own value: land there would run out to sea as a pale stripe
+a[0, :] = a[-1, :] = 255; a[:, 0] = a[:, -1] = 255
 head = struct.pack('<6f', x0, -n1, w * R, h * R, w, h)
 open(OUT + '/shore.bin.gz', 'wb').write(gzip.compress(head + a.tobytes(), 6)); print(w, h, m.mean())

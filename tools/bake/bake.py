@@ -391,7 +391,9 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
-rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
+# roofs measured in steps, optional: {building id: (height of the main block, [(outline in local metres, from, to)])}, heights above its ground
+STEPS = pickle.load(open(GEO + '/steps.pkl', 'rb')) if os.path.exists(GEO + '/steps.pkl') else {}
+rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb, id from '{GEO}/overture/building.parquet'").fetchall()
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
 if len(bg):
     bg = shapely.transform(bg, lambda c: np.column_stack(fwd(c[:, 0], c[:, 1])))
@@ -510,7 +512,7 @@ def building_tile(tx, ty):
 
     ks = BYT.get((tx, ty), [])
     for k in ks:
-        hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
+        hgt, fl, minh, rs, sub, cls, parts, name, _, bid = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
@@ -539,14 +541,17 @@ def building_tile(tx, ty):
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
         h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
-        lm = landmark(nm)
+        lm = landmark(nm); steps = STEPS.get(bid); full = h
+        if steps: h = steps[0]; full = max(hi for _, _, hi in steps[1])
+        first = None
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
             sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0)
             sty = STY[sty_name]; o = obb(p)
             if o is None: continue
-            rec(*p.bounds, z0, z0 + h, nm)
-            pitched = (sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
+            if first is None: first = (z0, sty, tint)
+            rec(*p.bounds, z0, z0 + full, nm)
+            pitched = (not steps and sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
             if pitched:
                 rise = min(o[2] * .38, h * .38, 3.6) * (0.65 + r * .35); rise = min(rise, max(1.0, h - 2.6)); hip = 0.0 if r < .65 else min(.28, o[2] / o[1] * .38)
                 ps = p.simplify(0.6)
@@ -557,8 +562,14 @@ def building_tile(tx, ty):
             else:
                 ps = p.simplify(0.35)
                 if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
-                v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
+                v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + full, ox, on, tint)
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
+        if steps and first:
+            z0, sty, tint = first
+            for q, lo, hi in steps[1]:
+                v, t = extrude(q, z0 + lo, z0 + hi, .3); B.add(v, z0, sty, r, t, z0 + full, ox, on, tint)
+                s = q.simplify(1.5)
+                if s.geom_type == 'Polygon' and s.is_valid and s.area > 12: v, t = extrude(Polygon(s.exterior), z0 + lo, z0 + hi, .3); M.add(v, z0, sty, r, t, z0 + full, ox, on, tint); tall.append((v, z0, sty, r, t, z0 + hi, q.area, tint))
 
     out = None
     if B.n:

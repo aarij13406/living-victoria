@@ -1,10 +1,14 @@
 import * as THREE from 'three';
+import { CITY } from '../../../shared/city.ts';
+import { toX, toZ } from '../../../shared/geo.ts';
 
 export interface Pose { x: number; z: number; dist: number; az: number; tilt: number }
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** Long-lens orbit camera: the narrow field of view gives the miniature, near-isometric look. */
+/** how far the view may be moved: the city's bounds and a little over */
+const EDGE = { w: toX(CITY.bounds.west) - 1500, e: toX(CITY.bounds.east) + 1500, n: toZ(CITY.bounds.north) - 1500, s: toZ(CITY.bounds.south) + 1500 };
 export class CameraRig {
   cam = new THREE.PerspectiveCamera(20, 1, 10, 200000);
   /** az: compass bearing the camera looks toward; tilt: degrees above the horizon */
@@ -67,7 +71,7 @@ export class CameraRig {
       const f = this.fly; f.t = Math.min(1, f.t + dt / f.T); const e = ease(f.t), L = (a: number, b: number) => a + (b - a) * e; p.x = L(f.a.x, f.b.x); p.z = L(f.a.z, f.b.z); p.az = L(f.a.az, f.b.az); p.tilt = L(f.a.tilt, f.b.tilt); p.dist = Math.exp(L(Math.log(f.a.dist), Math.log(f.b.dist))) + Math.sin(f.t * Math.PI) ** 2 * f.hop; if (f.t >= 1) this.fly = null; else { Object.assign(g, f.b); }
     } else {
       if (this.follow) { const v = this.follow(); if (!v) { this.follow = null; this.onFollowLost?.(); } else { g.x = v.x; g.z = v.z; this.followBlend = Math.min(1, this.followBlend + dt * 0.7); } }
-      g.x = clamp(g.x, -26000, 29000); g.z = clamp(g.z, -27000, 25000);
+      g.x = clamp(g.x, EDGE.w, EDGE.e); g.z = clamp(g.z, EDGE.n, EDGE.s);
       const k = 1 - Math.exp(-dt * 9), kp = this.follow ? 1 - Math.exp(-dt * (2 + 10 * this.followBlend)) : this.mode === 'pan' ? 1 : 1 - Math.exp(-dt * 6); p.x += (g.x - p.x) * kp; p.z += (g.z - p.z) * kp; p.dist *= Math.exp((Math.log(g.dist) - Math.log(p.dist)) * k); p.az += (g.az - p.az) * k; p.tilt += (g.tilt - p.tilt) * k;
     }
     const fy = this.follow?.()?.y ?? Math.max(0, this.h(p.x, p.z)); this.focusY += (fy - this.focusY) * (1 - Math.exp(-dt * 4)); this.place();

@@ -25,6 +25,15 @@ jobs:
         continue-on-error: true
         run: npm run probe -- . 60 | cut -c1-600 | tee feeds.txt
       - run: pipx install uv
+      - id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Keep the big downloads between builds of one month
+        uses: actions/cache@v5
+        with:
+          path: |
+            .geo/victoria/osm/layers.pkl
+            .geo/victoria/osm/region.osm.pbf
+          key: victoria-osm-${{ steps.month.outputs.m }}
       - name: Bake the map
         run: npm run bake 2>&1 | tee bake.txt; exit ${PIPESTATUS[0]}
         shell: bash
