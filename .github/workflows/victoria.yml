@@ -1,5 +1,5 @@
 # Builds Victoria's map from open data and publishes it as a release, then tries every live feed and takes pictures.
-# Run it from the Actions tab (Build Victoria > Run workflow). It takes about 20 to 40 minutes.
+# Run it from the Actions tab (Build Victoria > Run workflow). The map alone takes 5 to 15 minutes; the laser survey adds to that.
 name: Build Victoria
 on:
   workflow_dispatch:
