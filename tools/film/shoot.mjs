@@ -1,6 +1,6 @@
 // node shoot.mjs <shot|all> [--stills t,t,...] : draws one shot of the film frame by frame on a virtual clock
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync, renameSync } from 'node:fs';
-const { chromium } = createRequire(process.env.REPO + '/package.json')('playwright');
+const { chromium } = createRequire((process.env.REPO ?? '/home/claude/living-victoria') + '/package.json')('playwright');
 import { SHOTS, helpers } from './shots.mjs';
 const name = process.argv[2], stills = process.argv[3] === '--stills' ? process.argv[4].split(',').map(Number) : null, FPS = 30, OUT = process.env.OUT ?? 'out', URLB = process.env.FILM_URL ?? 'http://localhost:8800/';
 mkdirSync(OUT, { recursive: true }); const s = SHOTS[name]; if (!s) throw new Error('no shot ' + name);
