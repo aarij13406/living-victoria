@@ -1,0 +1,42 @@
+# Draws the 3D views that can be spun on any computer (tools/still/spin.json), and pins them in cities/victoria/spin.env.
+name: Draw the 3D views
+on: { workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    env: { CITY: victoria, GH_TOKEN: '${{ github.token }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build:cf
+      - run: |
+          mkdir data && gh release download film -p film-data.tgz && tar xzf film-data.tgz -C data
+          (node tools/film/serve.mjs "$PWD/dist-cf" "$PWD/data" > serve.log 2>&1 &); sleep 2; export CHROME=$(which google-chrome)
+          for try in 1 2 3; do timeout 1800 node tools/still/spin.mjs pieces http://localhost:8800/ ${{ matrix.part }}/20 && break; done
+          ls pieces | wc -l; du -sh pieces
+      - uses: actions/upload-artifact@v5
+        with: { name: 'spin-${{ matrix.part }}', path: pieces, compression-level: 0, retention-days: 3 }
+  cut:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { path: pieces }
+      - run: |
+          sudo apt-get update > /dev/null; sudo apt-get install -y ffmpeg > /dev/null; mkdir spin all; find pieces -name '*.jpg' -exec mv {} all/ \;; ls all | wc -l
+          for s in $(python3 -c "import json;print(*[x['id'] for x in json.load(open('tools/still/spin.json'))['scenes']])"); do
+            [ $(ls all/$s-*.jpg | wc -l) = 240 ] || exit 1
+            T="eq=gamma=1.07:contrast=1.05:saturation=1.12"; [ $s = night ] && T="eq=gamma=1.15:saturation=1.05"
+            ffmpeg -y -loglevel error -framerate 30 -i all/$s-%03d.jpg -vf "$T,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 23 -g 5 -bf 0 -movflags +faststart spin/$s.mp4
+            ffmpeg -y -loglevel error -i spin/$s.mp4 -frames:v 1 -q:v 3 spin/$s.jpg; done
+          ls -l spin; H=$(cat spin/*.mp4 | sha256sum | cut -c1-10); python3 -c "import json;d=json.load(open('tools/still/spin.json'));d['v']='$H';json.dump(d,open('spin/meta.json','w'))"; F=living-victoria-spin-$H.tar; tar cf $F spin
+          gh release upload still $F --clobber
+          printf 'SPIN_FILE=%s\nSPIN_SHA256=%s\nSPIN_URL=https://github.com/%s/releases/download/still\n' $F $(sha256sum $F | cut -d' ' -f1) $GITHUB_REPOSITORY > cities/victoria/spin.env
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com; git add cities/victoria/spin.env; git commit -m "Pin the 3D views $H"; git pull --rebase; git push

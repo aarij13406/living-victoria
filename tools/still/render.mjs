@@ -7,7 +7,7 @@ const plan = JSON.parse(readFileSync(new URL('./plan.json', import.meta.url), 'u
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const W = SZ + 2 * MG, p = await b.newPage({ viewport: { width: W, height: W } }); p.on('pageerror', (e) => console.log('PAGE', e.message));
 await p.addInitScript(() => { sessionStorage.setItem('lb.force', '1'); localStorage.setItem('lb.met', 'true'); localStorage.setItem('lb.quality', '"high"'); window.EventSource = class { addEventListener() {} close() {} }; });
-await p.goto(url, { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && lb.e.city.meta, null, { timeout: 240000 });
+await p.goto(url + '?view=3d', { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && lb.e.city.meta, null, { timeout: 240000 });
 await p.evaluate(({ az, tilt, when, W }) => {
   const e = lb.e, R = e.rig, P = e.post, U = lb.U, proto = Object.getPrototypeOf(e); e.manual = true; document.querySelector('.boot')?.remove(); document.getElementById('ui').style.display = 'none'; lb.labels.on = false; lb.world.group.visible = false;
   e.city.budget = 1200e6; e.pxBudget = 1e9; R.fly = null; R.drift = 0; R.cam.fov = 1; R.h = () => 0; e.resize(); P.dof = 0; P.dofMax = 0;

@@ -1,0 +1,7 @@
+{"w":1920,"h":1080,"fov":20,"frames":240,"fps":30,"scenes":[
+{"id":"harbour","name":"Inner Harbour","x":-270,"z":720,"dist":1400,"tilt":22,"az":34,"when":"day"},
+{"id":"downtown","name":"Downtown","x":60,"z":150,"dist":1250,"tilt":26,"az":20,"when":"day"},
+{"id":"wharf","name":"Fisherman’s Wharf","x":-1290,"z":670,"dist":900,"tilt":25,"az":40,"when":"day"},
+{"id":"bridge","name":"Johnson Street Bridge","x":-340,"z":-40,"dist":920,"tilt":25,"az":60,"when":"day"},
+{"id":"uvic","name":"University of Victoria","x":3989,"z":-3800,"dist":1900,"tilt":29,"az":20,"when":"day"},
+{"id":"night","name":"Harbour at night","x":-270,"z":720,"dist":1400,"tilt":22,"az":34,"when":"night"}]}

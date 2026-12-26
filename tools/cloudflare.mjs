@@ -26,11 +26,13 @@ writeFileSync(`${O}/_headers`, `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors ${frames}; base-uri 'none'; form-action ${form}
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors ${frames}; base-uri 'none'; form-action ${form}
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 ${['b', 'f', 'g', 'l', 'm', 't'].map((k) => `/city/${k}/*\n  Cache-Control: public, max-age=31536000, immutable`).join('\n')}
 /city/still/*
+  Cache-Control: public, max-age=31536000, immutable
+/city/spin/*
   Cache-Control: public, max-age=31536000, immutable
 /city/*.bin
   Content-Type: application/octet-stream

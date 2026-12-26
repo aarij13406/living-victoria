@@ -14,7 +14,7 @@ await p.addInitScript(() => {
   window.clearTimeout = (i) => { if (i > 1e9) __tq = __tq.filter((x) => x.id !== i); else ct(i); }; window.__wait = (ms) => new Promise((r) => st(r, ms));
   window.EventSource = class { constructor() { window.__es = this; this.h = {}; st(async () => { window.__msgs = await (await fetch('/api/film')).json(); const s = __msgs.findIndex((m) => m[1] === 's'); window.__rt0 = __msgs[s][0]; this.fire(__msgs[s]); window.__msgs = __msgs.slice(s + 1); }, 10); } addEventListener(k, f) { this.h[k] = f; } fire(m) { this.h[m[1]]?.({ data: m[2] }); } close() {} };
 });
-await p.goto(URLB, { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && window.__msgs && window.lb.live.entities.size > 100, null, { timeout: 240000 });
+await p.goto(URLB + '?view=3d', { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && window.__msgs && window.lb.live.entities.size > 100, null, { timeout: 240000 });
 await p.evaluate(async () => { const e = lb.e; e.manual = true; e.city.budget = 700e6; await __wait(200); window.__v = { p: performance.now(), d: __rt0 }; lb.live.skew = 0; clearInterval(lb.live.dog); document.querySelector('.boot')?.remove(); document.querySelector('.card')?.remove(); e.rig.drift = 0; e.rig.fly = null; lb.app.welcome = () => {}; window.__p0 = __v.p; });
 await p.evaluate(helpers); await p.evaluate(() => document.fonts.ready);
 const run = (f, ...a) => p.evaluate(f, ...a);
