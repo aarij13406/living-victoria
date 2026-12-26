@@ -24,11 +24,13 @@ await run((w) => { const e = lb.e, P = e.post, r = P.render, sh = e.shadow, rf =
 for (const k of s.load ?? [0, 0.5, 1]) for (let i = 0; i < 240; i++) { const pend = await run((q) => { lb.e.rig.snap(__path ? __path(q) : lb.e.rig.pose); const P = lb.e.post, r = P.render; if (window.__i++ % 8) P.render = () => {}; lb.e.frame(0.03, __v.p); P.render = r; return lb.e.city.pending + lb.e.city.stats().queue; }, k); await p.waitForTimeout(40); if (i > 20 && !pend) break; if (i === 239) console.log('tiles pending', k, pend); }
 await run(() => { window.__tt0 = __v.p; }); const n = Math.round(s.len * FPS), t0 = Date.now();
 const enc = stills ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '' + FPS, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-vf', 'scale=1920:1080:out_range=tv', `${OUT}/${name}.part.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
+// the picture can wait for ever when nothing on the page has changed since the last one, so something always does
+const grab = async (i) => { for (let k = 0; ; k++) { await run((v) => { let n = document.getElementById('nudge'); if (!n) { n = document.createElement('i'); n.id = 'nudge'; n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;background:#14181d;z-index:1'; document.body.append(n); } n.style.transform = `translateX(${v % 2}px)`; }, i + k); try { return await p.screenshot({ type: 'jpeg', quality: 93, timeout: k < 3 ? 25000 : 90000 }); } catch (e) { console.log(name, 'frame', i, 'try', k, String(e).slice(0, 60)); if (k > 5) throw e; } } };
 const want = stills?.map((t) => Math.min(n - 1, Math.round(t * FPS)));
 for (let i = 0; i < n; i++) {
   const draw = !want || want.includes(i), near = !want || want.some((w) => w >= i && w - i < 3);
   await run(({ t, dt, near }) => { const P = lb.e.post, r = P.render, e = lb.e; if (!near) P.render = e.shadow = e.reflect = () => {}; __shot(t); __cursor(t); __step(dt); __anim(dt); P.render = r; delete e.shadow; delete e.reflect; }, { t: i / FPS, dt: 1000 / FPS, near });
-  if (!draw) continue; const j = await p.screenshot({ type: 'jpeg', quality: 93, timeout: 120000 });
+  if (!draw) continue; const j = await grab(i);
   if (want) { writeFileSync(`${OUT}/${name}-${(i / FPS).toFixed(1)}.jpg`, j); console.log(name, (i / FPS).toFixed(1)); } else { if (!enc.stdin.write(j)) await new Promise((r) => enc.stdin.once('drain', r)); if (i % 30 === 0) console.log(name, i, '/', n, ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
 }
 if (enc) { enc.stdin.end(); const c = await new Promise((r) => enc.on('close', r)); if (c) throw new Error('ffmpeg ' + c); renameSync(`${OUT}/${name}.part.mp4`, `${OUT}/${name}.mp4`); }
