@@ -1,20 +1,31 @@
-# Draws the launch film from a recording of the live city (release "film", film-data.tgz), one machine per shot.
-name: Draw the film
-on: { workflow_dispatch: { inputs: { shots: { default: '["open","empress","parliament","bridge","wharf","bus","ferry","uvec","wildlife","camera","tour","light","snow","region","end"]' } } } }
+name: Draw a film
+on: { workflow_dispatch: { inputs: { scenes: { default: '["open","people","firms","bus","seat","ship","bridge","plane","cockpit","walk","more","end"]' } } } }
 permissions: { contents: write }
 jobs:
-  shot:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { shot: '${{ fromJSON(inputs.shots) }}' } }
-    env: { CITY: victoria, GH_TOKEN: '${{ github.token }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+    env: { CITY: victoria, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
-      - run: npm ci && npm run build:cf && (which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)) > /dev/null
+      - run: npm ci && npm run build:cf && tar cf dist.tar dist-cf
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist.tar, retention-days: 1 }
+  scene:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(inputs.scenes) }}" } }
+    env: { GH_TOKEN: '${{ github.token }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts; which ffmpeg || (sudo apt-get update -q && sudo apt-get install -qy ffmpeg)
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
       - run: |
-          mkdir data && gh release download film -p film-data.tgz && tar xzf film-data.tgz -C data
-          (node tools/film/serve.mjs "$PWD/dist-cf" "$PWD/data" > serve.log 2>&1 &); sleep 2
-          REPO=$PWD OUT=$PWD/out CHROME=$(which google-chrome) node tools/film/shoot.mjs ${{ matrix.shot }}
-          ls -l out; gh release upload film out/${{ matrix.shot }}.mp4 --clobber
+          tar xf dist.tar; cd tools/film/launch; (node serve.mjs $GITHUB_WORKSPACE/dist-cf data 8900 &); sleep 3
+          REPO=$GITHUB_WORKSPACE/package.json CHROME=$(which google-chrome) node film.mjs ${{ matrix.s }}; ls -l raw-*
+          gh release upload film raw-${{ matrix.s }}.mp4 --clobber
