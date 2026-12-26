@@ -119,5 +119,11 @@ describe('renderer portability', () => {
   const dir = ROOT + 'web/src/', src = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
   it('avoids shader features that Direct3D emulates slowly or inexactly', () => { expect(src).not.toMatch(/flat varying/); expect(src).not.toMatch(/exp2\(/); });
   it('keeps the default display mode free of extra passes', async () => { const { MODES } = await import('../web/src/engine/modes.ts'); expect(MODES.default).toEqual({ id: 'default', edges: null, overlay: false, mono: false }); for (const [id, m] of Object.entries(MODES)) { expect(m.id).toBe(id); if (m.edges) { for (const c of [...m.edges.line, ...m.edges.back]) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); } expect(m.edges.keep).toBeLessThan(1); } } });
+  it('gives up resolution only while moving, and only on a machine that cannot keep up', async () => {
+    const { Pace } = await import('../web/src/engine/pace.ts'); const fast = new Pace(); for (let i = 0; i < 300; i++) expect(fast.frame(16.7, true)).toBe(1);
+    // a machine that needs 40 ms at full size, in proportion to the pixels
+    const slow = new Pace(); let k = 1, t = 0, late = 0; for (let i = 0; i < 400; i++) { const ms = Math.max(16.7, 5 + 35 * k * k); t += ms; if (t > 600 && ms > 24) late++; k = slow.frame(ms, true); } expect(k).toBeLessThan(0.75); expect(late).toBeLessThan(6);
+    for (let i = 0; i < 20; i++) k = slow.frame(16.7, false); expect(k).toBe(1); expect(slow.frame(16.7, true)).toBeLessThan(0.75);
+  });
   it('orders quality tiers sensibly', async () => { const { SETTINGS, TIERS } = await import('../web/src/engine/device.ts'); for (let i = 1; i < TIERS.length; i++) { const a = SETTINGS[TIERS[i - 1]], b = SETTINGS[TIERS[i]]; expect(b.maxPx).toBeGreaterThan(a.maxPx); expect(b.city).toBeGreaterThan(a.city); expect(b.budget).toBeGreaterThan(a.budget); } expect(SETTINGS.high.refl && SETTINGS.high.ao).toBe(true); });
 });

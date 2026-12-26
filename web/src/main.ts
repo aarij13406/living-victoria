@@ -35,7 +35,8 @@ if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out o
 const pref = (k: string, d: any) => { try { return JSON.parse(localStorage.getItem('lb.' + k) ?? 'null') ?? d; } catch { return d; } };
 const canvas = document.getElementById('city') as HTMLCanvasElement;
 let en!: Engine;
-try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.' : 'The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.', e instanceof SoftwareOnly); }
+// without a graphics card a strong processor can still draw a lighter city
+try { en = new Engine(canvas, !!sess('force') || (!isPhone() && (navigator.hardwareConcurrency ?? 0) >= 8)); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.' : 'The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.', e instanceof SoftwareOnly); }
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // first view: the city's own choice, with a wider one for a phone if it gives one
 const OPENING = isPhone() ? CITY.view.openPhone ?? CITY.view.open : CITY.view.open, OPEN_FROM = { dist: OPENING.dist * 1.22, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
@@ -84,10 +85,12 @@ let skyT = 0; function sky(dt: number) {
 en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.here?.update(dt); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const p = en.rig.goal, n = `#${p.x.toFixed(0)},${p.z.toFixed(0)},${p.dist.toFixed(0)},${(((p.az % 360) + 360) % 360).toFixed(0)},${p.tilt.toFixed(0)}`; if (n !== location.hash && !app.ambient && boot.classList.contains('out')) history.replaceState(null, '', n); } });
 // Dismissing the loading screen and landing the opening view are one step. When tiles are slow, the 15 s
 // fallback used to drop the screen alone, leaving the camera at its pulled-back start and the welcome unshown.
+/** The one thing that makes the city run well is a setting in the browser, so say where it is. */
+function noCard() { if (sess('nocard')) return; const c = h('section', { class: 'card nocard', 'aria-label': 'Graphics' }, h('p', {}, 'This browser is not using your graphics card, so you are seeing a lighter city.'), h('p', { class: 'quiet' }, 'For the full one, in Chrome or Edge open Settings, then System, turn on graphics acceleration and restart the browser.'), h('button', { onclick: () => { try { sessionStorage.setItem('lb.nocard', '1'); } catch { /* ignore */ } c.remove(); } }, 'Got it')); document.getElementById('ui')!.append(c); }
 function openUp(flySeconds: number) {
   boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
-  setTimeout(() => app.welcome(), hash ? 2500 : 5200);
+  setTimeout(() => { if (en.soft2d) noCard(); else app.welcome(); }, hash ? 2500 : 5200);
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 
