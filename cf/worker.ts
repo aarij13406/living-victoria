@@ -20,7 +20,7 @@ export default {
       const cache = (caches as unknown as { default: Cache }).default, key = new Request(u.toString()), hit = await cache.match(key); if (hit) return hit;
       const r = await hub(); if (r.ok && /max-age=[1-9]/.test(r.headers.get('cache-control') ?? '')) ctx.waitUntil(cache.put(key, r.clone()));
       return r;
-    } catch (e) { console.error(u.pathname, String(e)); return json({ error: 'busy' }, 503, { 'retry-after': '30' }); }
+    } catch (e) { console.error(u.pathname, String(e)); return json({ error: 'busy', why: String(e).slice(0, 200) }, 503, { 'retry-after': '30' }); }
   },
   // the city is kept awake, so its last two days can be replayed and nobody arrives to an empty one
   async scheduled(_e, env) { await env.HUB.get(env.HUB.idFromName('city'), { locationHint: 'wnam' }).fetch('https://city/api/health'); },
