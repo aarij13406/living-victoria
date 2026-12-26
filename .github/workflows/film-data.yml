@@ -5,7 +5,7 @@ permissions: { contents: write }
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 50
     env: { GH_TOKEN: '${{ github.token }}', U: 'https://living-victoria.aarij13406.workers.dev' }
     steps:
       - uses: actions/checkout@v7
