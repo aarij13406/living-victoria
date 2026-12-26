@@ -76,7 +76,7 @@ export class App {
   goThere(s: Sel | null = this.sel) {
     const p = s && this.where(s); if (!p) return; const r = this.en.rig, near = r.pose.dist < 900 && Math.hypot(r.pose.x - p[0], r.pose.z - p[1]) < 200;
     // on a phone the card covers the lower half, so the spot is held in the upper one
-    const phone = innerWidth <= 760, dist = phone ? 760 : 620, az = r.pose.az + (near ? 60 : 0), a = (az * Math.PI) / 180, back = phone ? dist * 0.15 : 0;
+    const phone = innerWidth <= 760, dist = phone ? 760 : 620, az = r.pose.az + (near ? 60 : 0), a = (az * Math.PI) / 180, back = phone ? dist * 0.12 : 0;
     r.flyTo({ x: p[0] - Math.sin(a) * back, z: p[1] + Math.cos(a) * back, dist, tilt: 36, az }, near ? 2.4 : undefined); this.here?.ping();
   }
   private where(s: Sel): [number, number] | null { if (s.t === 'entity') { const t = this.fleet.tracks.get(s.id); if (t) return [t.x, t.z]; const e = this.live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } if (s.t === 'event') { const e = this.live.events.get(s.id); if (!e) return null; const v = e.props.venue ? this.world.venues.get(String(e.props.venue)) : null; return e.lat != null ? [toX(e.lon!), toZ(e.lat)] : v ? [toX(v.lon), toZ(v.lat)] : null; } if (s.t === 'obs') { const o = this.live.obs.get(s.id) ?? this.clock.pastObs.find((x) => x.id === s.id); return o?.lat != null ? [toX(o.lon!), toZ(o.lat)] : null; } return [s.x, s.z]; }

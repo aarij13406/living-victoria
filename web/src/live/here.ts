@@ -23,7 +23,7 @@ export class Here {
     const s = this.at; if (!s) return; this.k = Math.min(1, this.k + dt * 3); this.t += dt; const { canvas, rig, mpp } = this.en, W = canvas.clientWidth, H = canvas.clientHeight, y = Math.max(0, this.en.city.height(s.x, s.z));
     const r = Math.max(24, 105 * mpp); this.ring.visible = true; this.ring.position.set(s.x, y + 1.5, s.z); this.ring.scale.set(r, 1, r); this.ring.updateMatrix(); this.ring.updateMatrixWorld(true); this.m.uniforms.c.value.set(s.color); this.m.uniforms.t.value = this.t; this.m.uniforms.k.value = this.k;
     const v = new THREE.Vector3(s.x, y, s.z).applyMatrix4(rig.cam.matrixWorldInverse), behind = v.z > 0; v.applyMatrix4(rig.cam.projectionMatrix); let x = ((v.x + 1) / 2) * W, q = ((1 - v.y) / 2) * H; if (behind) { x = W - x; q = H + Math.abs(q); }
-    this.el.hidden = false; this.w ||= this.el.offsetWidth; const half = this.w / 2 + 14, X = Math.min(W - half, Math.max(half, x)), Y = Math.min(H - 60, Math.max(112, q)), off = behind || x < 0 || x > W || q < 40 || q > H;
+    this.el.hidden = false; this.w ||= this.el.offsetWidth; const half = this.w / 2 + 14, X = Math.min(W - half, Math.max(half, x)), Y = Math.min(W <= 760 ? H * 0.44 : H - 60, Math.max(W <= 760 ? 200 : 140, q)), off = behind || x < 0 || x > W || q < 40 || q > H;
     this.el.classList.toggle('off', off); this.el.style.opacity = String(this.k); if (off) this.el.style.setProperty('--a', `${(Math.atan2(q - Y, x - X) * 180) / Math.PI - 90}deg`);
     this.el.style.transform = `translate(${(off ? X : x).toFixed(1)}px,${(off ? Y : q - 46).toFixed(1)}px) translate(-50%,-100%)`;
   }
