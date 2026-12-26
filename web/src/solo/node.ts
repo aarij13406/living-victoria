@@ -6,5 +6,6 @@ class Hash {
 }
 export const createHash = (_name: string) => new Hash();
 export const randomBytes = (n: number) => { const u = crypto.getRandomValues(new Uint8Array(n)); return Object.assign(u, { toString: () => Array.from(u, (x) => x.toString(16).padStart(2, '0')).join('') }); };
-export const inflateRawSync = () => { throw new Error('not in the page'); };
+const none = (): never => { throw new Error('not in the page'); };
+export const inflateRawSync = none, inflateSync = none, gunzipSync = none;
 export default class { constructor() { throw new Error('not in the page'); } }
