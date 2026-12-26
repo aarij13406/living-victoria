@@ -26,6 +26,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist }
       - run: |
-          tar xf dist.tar; cd tools/film/launch; (node serve.mjs $GITHUB_WORKSPACE/dist-cf data 8900 &); sleep 3
-          REPO=$GITHUB_WORKSPACE/package.json CHROME=$(which google-chrome) node film.mjs ${{ matrix.s }}; ls -l raw-*
+          tar xf dist.tar; cd tools/film/launch; (node serve.mjs $GITHUB_WORKSPACE/dist-cf data 8900 &); (node serve.mjs $GITHUB_WORKSPACE/dist-cf data2 8901 &); sleep 3
+          REPO=$GITHUB_WORKSPACE/package.json CHROME=$(which google-chrome) SEED=1 AIR=212 AIRP=8 PORT=${{ matrix.s == 'air' && '8901' || '8900' }} node film.mjs ${{ matrix.s }}; ls -l raw-*
           gh release upload film raw-${{ matrix.s }}.mp4 --clobber
