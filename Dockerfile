@@ -15,6 +15,7 @@ COPY cities cities
 COPY server server
 COPY tests tests
 COPY web web
+COPY tools/build.mjs tools/build.mjs
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim

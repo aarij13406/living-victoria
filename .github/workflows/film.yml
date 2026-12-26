@@ -1,0 +1,20 @@
+# Draws the launch film from a recording of the live city (release "film", film-data.tgz), one machine per shot.
+name: Draw the film
+on: { workflow_dispatch: { inputs: { shots: { default: '["open","empress","parliament","bridge","wharf","bus","ferry","uvec","wildlife","camera","tour","light","snow","region","end"]' } } } }
+permissions: { contents: write }
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { shot: '${{ fromJSON(inputs.shots) }}' } }
+    env: { CITY: victoria, GH_TOKEN: '${{ github.token }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build:cf && (which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)) > /dev/null
+      - run: |
+          mkdir data && gh release download film -p film-data.tgz && tar xzf film-data.tgz -C data
+          (node tools/film/serve.mjs "$PWD/dist-cf" "$PWD/data" > serve.log 2>&1 &); sleep 2
+          REPO=$PWD OUT=$PWD/out CHROME=$(which google-chrome) node tools/film/shoot.mjs ${{ matrix.shot }}
+          ls -l out; gh release upload film out/${{ matrix.shot }}.mp4 --clobber

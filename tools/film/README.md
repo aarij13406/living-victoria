@@ -1,0 +1,1 @@
+The launch film, drawn frame by frame from a real recording. Run the workflow "Record for a film", then "Draw the film"; each shot lands in the release "film". `shots.mjs` holds the camera paths and captions. To look at a few frames first: `node tools/film/shoot.mjs uvec --stills 5,8`, with `serve.mjs` running.
