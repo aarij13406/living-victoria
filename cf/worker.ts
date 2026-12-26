@@ -18,7 +18,7 @@ async function feed(target: string, keep: number): Promise<Response> {
   return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
 }
 /** buses and ships move, the rest can wait */
-const FAST = /^(bct\.tmix\.se\/gtfs-realtime|ais\.openwaters\.io)/;
+const FAST = /^(bct\.tmix\.se\/gtfs-realtime|ais\.openwaters\.io|opendata\.adsb\.fi|api\.adsb\.lol)/;
 /** what a camera or a wildlife photo may be fetched from */
 const PICTURES = /^https:\/\/(www\.drivebc\.ca\/images\/|(www\.)?uvec\.ca\/|inaturalist-open-data\.s3\.amazonaws\.com\/photos\/|static\.inaturalist\.org\/photos\/)/;
 async function direct(req: Request, env: Env, u: URL): Promise<Response | null> {

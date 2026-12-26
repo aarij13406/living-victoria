@@ -60,6 +60,7 @@ export default defineConfig({
   publicDir: join(root, 'static'),
   build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
   server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787' } },
+  define: { 'process.env.FEED_MIRROR': 'globalThis.__MIRROR__' },
   resolve: { alias: { 'node:crypto': node, 'node:zlib': node, ws: node } },
   plugins: [city, feeds()],
   worker: { format: 'es', plugins: () => [feeds()] },
