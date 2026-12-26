@@ -1,9 +1,11 @@
 # Draws the 3D views that can be spun on any computer (tools/still/spin.json), and pins them in cities/victoria/spin.env.
 name: Draw the 3D views
-on: { workflow_dispatch: }
-permissions: { contents: write }
+# Given the number of an earlier run, it only cuts that run's frames again.
+on: { workflow_dispatch: { inputs: { from: { description: 'run whose frames to cut again', default: '' } } } }
+permissions: { contents: write, actions: read }
 jobs:
   draw:
+    if: inputs.from == ''
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
@@ -22,20 +24,21 @@ jobs:
         with: { name: 'spin-${{ matrix.part }}', path: pieces, compression-level: 0, retention-days: 3 }
   cut:
     needs: draw
+    if: ${{ !cancelled() && (needs.draw.result == 'success' || inputs.from != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v6
-        with: { path: pieces }
+        with: { path: pieces, run-id: '${{ inputs.from || github.run_id }}', github-token: '${{ github.token }}' }
       - run: |
           sudo apt-get update > /dev/null; sudo apt-get install -y ffmpeg > /dev/null; mkdir spin all; find pieces -name '*.jpg' -exec mv {} all/ \;; ls all | wc -l
           for s in $(python3 -c "import json;print(*[x['id'] for x in json.load(open('tools/still/spin.json'))['scenes']])"); do
             [ $(ls all/$s-*.jpg | wc -l) = 240 ] || exit 1
             T="eq=gamma=1.07:contrast=1.05:saturation=1.12"; [ $s = night ] && T="eq=gamma=1.15:saturation=1.05"
-            ffmpeg -y -loglevel error -framerate 30 -i all/$s-%03d.jpg -vf "$T,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 23 -g 5 -bf 0 -movflags +faststart spin/$s.mp4
-            ffmpeg -y -loglevel error -i spin/$s.mp4 -frames:v 1 -q:v 3 spin/$s.jpg; done
+            ffmpeg -y -loglevel error -framerate 30 -i all/$s-%03d.jpg -filter_complex "$T,split[a][b];[a]scale=1600:900:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p[A];[b]scale=960:540:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p[B]" -map [A] -c:v libx264 -preset slower -crf 26 -maxrate 18M -bufsize 18M -g 8 -bf 0 -movflags +faststart spin/$s.mp4 -map [B] -c:v libx264 -preset slower -crf 27 -g 8 -bf 0 -movflags +faststart spin/$s-s.mp4
+            ffmpeg -y -loglevel error -i all/$s-000.jpg -vf "$T" -q:v 4 spin/$s.jpg; done; [ -z "$(find spin -size +24M)" ] # the host takes no file over 25 MB
           ls -l spin; H=$(cat spin/*.mp4 | sha256sum | cut -c1-10); python3 -c "import json;d=json.load(open('tools/still/spin.json'));d['v']='$H';json.dump(d,open('spin/meta.json','w'))"; F=living-victoria-spin-$H.tar; tar cf $F spin
           gh release upload still $F --clobber
           printf 'SPIN_FILE=%s\nSPIN_SHA256=%s\nSPIN_URL=https://github.com/%s/releases/download/still\n' $F $(sha256sum $F | cut -d' ' -f1) $GITHUB_REPOSITORY > cities/victoria/spin.env

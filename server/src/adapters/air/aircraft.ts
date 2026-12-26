@@ -13,10 +13,9 @@ const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
 /** GPS height minus sea-level height here (geoid undulation, metres). Left out of city.json, heights can be a few tens of metres off. */
 const GEOID = AIRPORT?.geoidM ?? 0;
 
-const LIVE = `https://api.airplanes.live/v2/point/${AT.lat}/${AT.lon}/${AT.nm}`;
 const st = { lolAfter: 0, lastAt: 0, error: undefined as unknown };
-/** The two that carry owners and privacy flags, asked in turn; whichever answers is kept until it stops. */
-const full = [{ via: 'adsb.fi' as const, url: FI, after: 0, fails: 0 }, { via: 'airplanes.live' as const, url: LIVE, after: 0, fails: 0 }]; type Via = 'adsb.fi' | 'airplanes.live' | 'adsb.lol';
+/** The one that carries owners and privacy flags is asked first. */
+const full = [{ via: 'adsb.fi' as const, url: FI, after: 0, fails: 0 }]; type Via = 'adsb.fi' | 'adsb.lol';
 const log = new RunwayLog();
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
@@ -40,7 +39,7 @@ async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number;
   throw st.error ?? new Error('no aircraft provider available');
 }
 
-/** Aircraft around the city from community ADS-B receivers: adsb.fi and airplanes.live, falling back to adsb.lol. */
+/** Aircraft around the city from community ADS-B receivers: adsb.fi, falling back to adsb.lol. */
 export default defineAdapter({
   id: 'aircraft',
   intervalMs: 5000,

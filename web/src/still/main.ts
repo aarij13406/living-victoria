@@ -137,7 +137,7 @@ export async function start(meta: StillMeta) {
   /** the 3D views, fetched when first asked for */
   const turnRound = async () => {
     if (spin === undefined) { try { const r = await fetch('/city/spin/meta.json', { cache: 'no-cache' }); spin = r.ok ? new Spin((await r.json()) as SpinMeta, height, { click: tap, hover: (x, y) => { spin!.el.classList.toggle('hit', !!over_(x, y)); }, scene: (s) => { labels.t = 0; light(s.when as When); }, close: () => { lens = null; document.body.classList.remove('spinning'); light(wasNight); labels.t = 0; } }) : null; if (spin) { stage.append(spin.el); stage.append(over); } } catch { spin = undefined; return; } }
-    if (!spin) { full(); return; } pick(null); close(); wasNight = v.when; document.body.classList.add('spinning'); await new Promise((r) => setTimeout(r, 0)); lens = spin; spin.step(v.W, v.H, 0.016); void spin.open(v.when === 'night' ? 'night' : undefined);
+    if (!spin) { full(); return; } pick(null); close(); wasNight = v.when; document.body.classList.add('spinning'); await new Promise((r) => setTimeout(r, 0)); void spin.open(v.when === 'night' ? 'night' : undefined); lens = spin; spin.step(v.W, v.H, 0.016);
   };
   const fly = () => {
     if (lens) lens.close(); if (flight) return; pick(null); close(); const [x, z] = [-1500, 1050]; let f: Flight; const land = () => { f.detach(); flight = null; hudTick = null; stale = true; show!.landed(f); v.goTo([v.u, v.v], 0.74); }; const hud: { found: (t: any) => void; tick: () => void }[] = [];
