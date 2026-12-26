@@ -59,7 +59,10 @@ export class City {
       const st = new THREE.DataTexture(new Uint8Array(b, 24), nw, nh, THREE.RedFormat); st.minFilter = st.magFilter = THREE.LinearFilter; st.wrapS = st.wrapT = THREE.ClampToEdgeWrapping; st.needsUpdate = true;
       shore.uShore.value = st; shore.uShoreBox.value.set(x, z, w, hh);
     } catch { /* sea still renders, without depth tint */ }
-    const sg = new THREE.PlaneGeometry(260000, 260000, 1, 1); sg.rotateX(-Math.PI / 2); { const a = sg.getAttribute('position'), q = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) q.set([a.getX(i), a.getY(i), a.getZ(i), 0], i * 4); sg.setAttribute('pos4', new THREE.BufferAttribute(q, 4)); }
+    // The sea is a mesh, fine near the viewer and coarse far off, that goes where the viewer goes. As two triangles as wide as the ocean its depth was too coarse, and it jumped over the shore from frame to frame.
+    const half = [0, 40, 90, 160, 260, 420, 680, 1100, 1800, 3000, 5000, 8500, 15000, 30000, 60000, 130000], ax = [...half.slice(1).reverse().map((v) => -v), ...half], N = ax.length, sg = new THREE.BufferGeometry(), sp = new Float32Array(N * N * 3), q = new Float32Array(N * N * 4), ix: number[] = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; sp.set([ax[i], 0, ax[j]], k * 3); q.set([ax[i], 0, ax[j], 0], k * 4); if (i < N - 1 && j < N - 1) ix.push(k, k + N, k + 1, k + 1, k + N, k + N + 1); }
+    sg.setIndex(ix); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('pos4', new THREE.BufferAttribute(q, 4));
     this.sea = new THREE.Mesh(sg, this.mats.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 9; /* after the land, so hidden water costs nothing */ this.group.add(this.sea);
   }
   height(x: number, z: number): number {
@@ -173,7 +176,7 @@ export class City {
     this.waterInView = water || this.seaInView(cam);
     this.pending = miss + this.ready.length; if (!this.loadedOnce && miss === 0 && this.frame > 5) this.loadedOnce = true;
     this.pump(); if (this.frame % 120 === 0) this.evict();
-    this.sea.position.set(0, U.uTide.value, 0);
+    this.sea.position.set(Math.round(cam.position.x / 20) * 20, U.uTide.value, Math.round(cam.position.z / 20) * 20);
     treeUniforms.uKeep.value = 1;
   }
   private evict() {
