@@ -70,8 +70,8 @@ fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) =>
 }).catch(() => {});
 live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push((id) => { if (clock.isLive) fleet.drop(id); }); live.onEnv.push((k) => { if (k === 'radar') radar(); });
 fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
-// a first look in daylight: after dark the city opens in its afternoon light, and the bar at the foot brings the night back
-{ const t = hourIn(Date.now()); if (!hash && (t < 8 || t > 16)) clock.setLight(14.6); }
+// a first look in clear summer light, said so in the bar at the foot: after dark the city opens in its afternoon light, and the bar at the foot brings the night back
+{ const t = hourIn(Date.now()); if (!hash) { clock.preview = 'summer'; if (t < 8 || t > 16) clock.setLight(14.6); clock.fire(); } }
 const opening = stage3d(en, live, fleet, world, app); app.onRide = (id, first) => { app.select(null); opening.roam.ride(id, first); }; app.onWalk = (x, z) => { app.select(null); opening.roam.walk(x, z); };
 live.start(); void fleet.load().catch(() => {});
 
