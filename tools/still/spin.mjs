@@ -6,7 +6,7 @@ const jobs = P.scenes.flatMap((s) => Array.from({ length: P.frames }, (_, i) => 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const p = await b.newPage({ viewport: { width: P.w, height: P.h } }); p.on('pageerror', (e) => console.log('PAGE', e.message));
 await p.addInitScript(() => { localStorage.setItem('lb.met', 'true'); localStorage.setItem('lb.quality', '"high"'); window.EventSource = class { addEventListener() {} close() {} }; });
-await p.goto(url + '?view=3d', { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && lb.e.city.meta, null, { timeout: 90000 });
+await p.goto(url + '?view=3d&full=1', { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && lb.e.city.meta, null, { timeout: 90000 });
 await p.evaluate(() => {
   const e = lb.e, R = e.rig, S = e.post, U = lb.U, q = Object.getPrototypeOf(e); e.manual = true; document.querySelector('.boot')?.remove(); document.getElementById('ui').style.display = 'none'; for (const x of document.querySelectorAll('.here,.hero,.dock')) x.style.display = 'none'; lb.labels.on = false; lb.world.group.visible = false; e.city.budget = 1400e6; e.pxBudget = 1e9; R.fly = null; R.drift = 0; e.resize(); S.dof = 0; S.dofMax = 0; lb.clock.preview = 'summer';
   e.shadow = () => { e.sDirty = true; q.shadow.call(e); }; e.reflect = () => { e.rTick = 1; q.reflect.call(e); }; const pr = S.render.bind(S); let draw = false; S.render = (...a) => { U.uTrafficOn.value = 0; if (draw) pr(...a); };

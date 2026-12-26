@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SWIFT } from './swift.ts';
 import type { EdgeLook } from './modes.ts';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -64,11 +65,20 @@ export class Post {
       vec3 k=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.))*(-1./mix(8.,5.,sharp));
       gl_FragColor=vec4((c+(n+s+e+w)*k)/(1.+4.*k),1.); }`, { t: null, px: new THREE.Vector2(), sharp: 0.5 });
 
+
+  /** Without a graphics card: tone, colour and smoothed edges in one go. */
+  private mSwift = this.mat(/* glsl */ `precision highp float; uniform sampler2D t; uniform vec2 px; uniform float night,soft,expo; varying vec2 vUv;
+    float l(vec3 c){ float v=dot(c,vec3(.25,.6,.15)); return v/(v+.6); }
+    void main(){ vec3 m=texture2D(t,vUv).rgb, n=texture2D(t,vUv+vec2(0.,px.y)).rgb, s=texture2D(t,vUv-vec2(0.,px.y)).rgb, e=texture2D(t,vUv+vec2(px.x,0.)).rgb, w=texture2D(t,vUv-vec2(px.x,0.)).rgb;
+      float M=l(m),A=l(n),B=l(s),C=l(e),D=l(w), hi=max(M,max(max(A,B),max(C,D))), lo=min(M,min(min(A,B),min(C,D))), k=clamp((hi-lo-.05)*5.,0.,.55); vec3 av=abs(A+B-2.*M)>abs(C+D-2.*M)?(n+s)*.5:(e+w)*.5; vec3 c=mix(m,av,k*.62);
+      c=max(c*expo,0.); c=c*(1.+c*.35)/(1.+c*1.02); vec3 g=pow(c,vec3(1./2.2)); g=g*g*(3.-2.*g)*.42+g*.58; float L=dot(g,vec3(.2126,.7152,.0722)); g=L+(g-L)*(1.18+.1*night); gl_FragColor=vec4(clamp(g,0.,1.),1.); }`, { t: null, px: new THREE.Vector2(), night: 0, soft: 0, expo: 1 });
+
   constructor(private r: THREE.WebGLRenderer) { this.quad.frustumCulled = false; this.scene.add(this.quad); }
   private mat(fs: string, u: Record<string, any>) { return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false }); }
 
   /** w,h: internal render size · ow,oh: canvas size */
   size(w: number, h: number, ow: number, oh: number) {
+    if (SWIFT) { this.w = w; this.h = h; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true }); this.refl ??= new THREE.WebGLRenderTarget(1, 1); return; }
     this.w = w; this.h = h; this.ow = ow; this.oh = oh; for (const x of [this.rt, this.refl, this.ao, this.ao2, this.ldr, this.ldr2, ...this.mips, ...this.ups]) x?.dispose(); this.ldr2 = null;
     const mk = (a: number, b: number, extra: any = {}) => new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
     this.rt = mk(w, h, { depthBuffer: true, samples: this.samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
@@ -105,7 +115,7 @@ export class Post {
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number }) {
-    const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
+    const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); if (SWIFT) { const u = this.mSwift.uniforms; u.t.value = this.rt.texture; u.px.value.set(1 / this.w, 1 / this.h); u.night.value = o.night; u.expo.value = o.expo; this.pass(this.mSwift, null); return; } const D = this.rt.depthTexture;
     if (this.aoOn) {
       let u = this.mAo.uniforms; u.d.value = D; u.px.value.set(1 / this.w, 1 / this.h); u.ip.value.copy(cam.projectionMatrixInverse); u.rad.value = Math.min(90, 10 + o.dist * 0.0035); this.pass(this.mAo, this.ao);
       u = this.mBlur.uniforms; u.t.value = this.ao.texture; u.d.value = D; u.px.value.set(2 / this.w, 2 / this.h); u.near.value = cam.near; u.far.value = cam.far; this.pass(this.mBlur, this.ao2);

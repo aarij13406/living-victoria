@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { SWIFT, SWIFT_COMMON } from './swift.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
@@ -79,8 +80,45 @@ void main(){
   if(uXray>.01){ c=mix(c,c*.28+vec3(.012,.018,.026),uXray); }
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
+
+/** Without a graphics card: colours are picked once per corner, windows are one pattern, light is one shadow sample. */
+const VERT_S = SWIFT_COMMON + /* glsl */ `
+attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; flat varying vec3 vWall,vRoof; flat varying vec4 vS; flat varying vec4 vR4;
+vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
+void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vec4 A=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
+  if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.);
+  int st=int(A.x+.5), tint=int(A.w+.5); float r=A.y/255., H=A.z, r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); vec3 wall,roof; float fh=3.3, ww=2.6, wf=.46, wfh=.5, glass=0.;
+  if(st==0){ wall=pick(vec3(.72,.69,.60),vec3(.62,.64,.60),vec3(.76,.72,.65),vec3(.50,.55,.57),r); wall=mix(wall,pick(vec3(.62,.47,.36),vec3(.66,.60,.42),vec3(.44,.50,.43),vec3(.80,.79,.75),r2),step(.55,r3)); roof=pick(vec3(.30,.28,.27),vec3(.37,.33,.30),vec3(.34,.35,.36),vec3(.42,.34,.29),r2); fh=2.9; ww=2.9; wf=.3; wfh=.42; }
+  else if(st==1){ wall=pick(vec3(.43,.235,.18),vec3(.50,.295,.225),vec3(.39,.225,.18),vec3(.54,.37,.29),r); roof=pick(vec3(.34,.32,.31),vec3(.46,.44,.42),vec3(.28,.27,.27),vec3(.52,.50,.47),r2); fh=3.2; ww=2.3; wf=.38; wfh=.52; }
+  else if(st==2){ wall=pick(vec3(.40,.25,.20),vec3(.46,.30,.23),vec3(.52,.36,.28),vec3(.42,.22,.17),r); roof=pick(vec3(.30,.29,.29),vec3(.36,.36,.38),vec3(.41,.38,.35),vec3(.27,.26,.27),r2); fh=3.4; ww=2.2; wf=.42; wfh=.56; }
+  else if(st==3){ wall=pick(vec3(.72,.67,.58),vec3(.66,.61,.53),vec3(.76,.72,.65),vec3(.60,.56,.50),r); roof=vec3(.48,.47,.45); fh=3.6; ww=2.4; wf=.42; wfh=.55; }
+  else if(st==4){ wall=pick(vec3(.60,.58,.54),vec3(.66,.63,.57),vec3(.54,.53,.51),vec3(.58,.52,.46),r); roof=vec3(.50,.49,.47); fh=3.5; ww=2.2; wf=.62; wfh=.5; }
+  else if(st==5){ wall=pick(vec3(.22,.30,.36),vec3(.28,.36,.40),vec3(.18,.24,.30),vec3(.34,.38,.40),r); roof=vec3(.42,.43,.44); fh=3.9; ww=1.6; wf=.88; wfh=.84; glass=1.; }
+  else if(st==6){ wall=pick(vec3(.60,.59,.56),vec3(.52,.42,.35),vec3(.66,.64,.60),vec3(.48,.50,.52),r); roof=pick(vec3(.60,.60,.59),vec3(.70,.70,.69),vec3(.50,.50,.50),vec3(.44,.43,.42),r2); fh=4.6; ww=5.5; wf=.4; wfh=.28; }
+  else if(st==7){ wall=pick(vec3(.70,.66,.58),vec3(.55,.31,.24),vec3(.64,.62,.58),vec3(.73,.70,.64),r); roof=pick(vec3(.40,.39,.38),vec3(.38,.46,.42),vec3(.45,.43,.41),vec3(.32,.33,.35),r2); fh=3.9; ww=3.; wf=.4; wfh=.56; }
+  else if(st==8){ wall=vec3(.62,.60,.57); roof=vec3(.60,.585,.56); wf=0.; }
+  else { wall=pick(vec3(.56,.55,.53),vec3(.64,.60,.55),vec3(.40,.38,.37),vec3(.58,.40,.31),r); roof=vec3(.52,.51,.49); fh=3.4; ww=2.1; wf=.6; wfh=.62; glass=.35; }
+  if(tint==2){ wall=vec3(.13,.21,.30); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
+  if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
+  if(tint==1&&H>40.&&vH>H*.72){ wall=roof=vec3(.93,.66,.17); wf=0.; } if(tint==3&&vH>H*.6){ wall=roof=vec3(.88,.87,.83); wf=0.; } if(tint==7&&vH>H*.55) roof=wall=mix(wall,vec3(.30,.46,.39),.8); if(tint==5) wall=mix(wall,vec3(.09,.23,.16),.85);
+  wall*=.92+.18*r3; roof*=.9+.2*r3; vWall=wall; vRoof=roof; vS=vec4(ww,fh,wf*.5,wfh*.5); vR4=vec4(r,H,glass,(H>42.||st==5||st==4||st==7||st==6)?1.:0.); if(st==8) vR4.w=2.; }`;
+const FRAG_S = COMMON_FRAG + /* glsl */ `
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; flat varying vec3 vWall,vRoof; flat varying vec4 vS; flat varying vec4 vR4; uniform float uMode,uMaskLo;
+void main(){
+  if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
+  vec3 dx=dFdx(vP), dy=dFdy(vP), N=normalize(cross(dx,dy)); vec3 E=cameraPosition-vW; if(dot(N,E)<0.) N=-N; vec3 alb, emit=vec3(0.); float ao=1.;
+  if(N.y>.32) alb=vRoof*(.95+.1*noise(vP.xz*.07+vR4.x));
+  else { alb=vWall; ao=.6+.4*min(1.,(vH+1.)*.12);
+    if(vS.z>.01&&vH>0.&&vH<vR4.y-.4){ float px=max(abs(dx.x)+abs(dx.z)+abs(dx.y),abs(dy.x)+abs(dy.z)+abs(dy.y)); vec2 t=normalize(vec2(-N.z,N.x)); t=floor(t*64.+.5)/64.; vec2 q=vec2(dot(vP.xz,t),vH)/vS.xy, ce=floor(q), f=abs(q-ce-.5), aa=vec2(px)/vS.xy; float lod=clamp(1.5-max(aa.x,aa.y)*1.6,0.,1.);
+      vec2 e=clamp((vS.zw-f)/max(aa,.02)+.5,0.,1.); float win=mix(vS.z*vS.w*3.4,e.x*e.y,lod); vec3 gl=mix(vec3(.15,.18,.21),uSkyCol*.55,.35+.4*vR4.z);
+      alb=mix(alb,gl,win*.86); if(px<.25){ float sill=step(f.x,vS.z+.03)*step(-(q.y-ce.y-.5),vS.w+.09)*step(vS.w,-(q.y-ce.y-.5)); alb*=1.+.22*sill; }
+      if(uLamps>.02){ float id=h21(ce+vR4.x*311.), on=mix(.22,step(id,vR4.w>.5?.24:.34),lod); emit=mix(vec3(1.,.62,.30),vec3(1.,.86,.66),fract(id*7.3))*on*win*uLamps*(.5+.8*fract(id*31.)); } }
+    if(vH>vR4.y-.6&&vR4.w<1.5) alb*=1.1; }
+  if(vR4.w>1.5) emit=vec3(1.,.72,.42)*uLamps*.08;
+  if(uPlain>0.) alb=mix(alb,N.y>.32?vec3(.80,.78,.73):vec3(.72,.70,.65),uPlain); alb=mix(alb,vec3(.88,.90,.94),uSnow*smoothstep(.45,.8,N.y)*.94);
+  gl_FragColor=vec4(fog(lit(alb,N,vW,ao)+emit*1.15,vW,cameraPosition),1.); }`;
 export function buildingMaterial(far: boolean) {
-  return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: SWIFT ? VERT_S : VERT, fragmentShader: SWIFT ? FRAG_S : FRAG, side: THREE.DoubleSide });
 }
 
 /** Depth-only material used by the shadow pass for static meshes. */

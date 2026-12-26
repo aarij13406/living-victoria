@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { SWIFT } from './swift.ts';
 
 const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying vec2 vL;
@@ -56,10 +57,18 @@ void main(){
   if(uXray>.01) c=mix(c,c*.3+vec3(.008,.016,.026),uXray);
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
+
+const FRAG_S = COMMON_FRAG + /* glsl */ `
+varying vec3 vW; varying vec2 vL; uniform float uMode,uMaskLo,uInland; uniform sampler2D uShore; uniform vec4 uShoreBox;
+void main(){ if(uMode>1.5&&farMasked(vL,uMaskLo)) discard; vec3 E=cameraPosition-vW; float d=length(E); vec3 V=E/d; float near=1./(1.+d*.0012);
+  float a=noise(vW.xz*.013+uWind*uTime*.013), b=noise(vW.xz*.041-uWind.yx*uTime*.010+a*.15); float s=(a+b-1.)*near; float sd=uInland>.5?.12:texture(uShore,(vW.xz-uShoreBox.xy)/uShoreBox.zw).r;
+  vec3 wc=mix(mix(vec3(.100,.200,.205),vec3(.040,.118,.150),clamp(sd*8.,0.,1.)),vec3(.020,.066,.104),clamp(sd*1.2-.2,0.,1.)); float sh=.35+.65*shadowAt(vW,vec3(0.,1.,0.)); vec3 c=wc*(uSunCol*(.22+.5*max(uSunDir.y,0.))*sh+uSkyCol*1.05);
+  float g=1.-clamp(V.y+s*.25,0.,1.); g*=g; float fr=.03+.75*g*g*g; vec3 R=vec3(0.,V.y+s*.8,0.); c=mix(c,sky(R)*(.75+.25*sh),fr*.9+.05); vec3 H=normalize(V+uSunDir); float nh=clamp(H.y+s*.05-.02,0.,1.); c+=uSunCol*pow(nh,120.)*.35*sh; c+=vec3(.55)*(uSunCol*.19+uSkyCol*.6)*smoothstep(.62,.8,b)*near*uWave*.6;
+  gl_FragColor=vec4(fog(c,vW,cameraPosition),1.); }`;
 const VERT = COMMON_VERT + 'attribute vec4 pos4; varying vec3 vW; varying vec2 vL; void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; gl_Position=projectionMatrix*viewMatrix*w; }';
 export const shore = { uShore: { value: null as THREE.Texture | null }, uShoreBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
 export function waterMaterial(kind: 'sea' | 'inland' | 'far') {
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...shore, uInland: { value: kind === 'sea' ? 0 : 1 }, uMode: { value: kind === 'far' ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG });
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...shore, uInland: { value: kind === 'sea' ? 0 : 1 }, uMode: { value: kind === 'far' ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: SWIFT ? FRAG_S : FRAG });
   if (kind === 'sea') { m.polygonOffset = true; m.polygonOffsetFactor = 2.5; m.polygonOffsetUnits = 16; } else m.side = THREE.DoubleSide;
   return m;
 }

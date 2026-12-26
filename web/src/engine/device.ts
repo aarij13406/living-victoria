@@ -12,7 +12,7 @@ export const SETTINGS: Record<Tier, Settings> = {
   low: { dpr: 1.5, maxPx: 2.1e6, minScale: 0.65, ao: false, refl: false, samples: 2, shadow: 2048, city: 0.5, budget: 160e6, drops: 3500, dof: 0.8 },
   mini: { dpr: 1.5, maxPx: 1.5e6, minScale: 0.55, ao: false, refl: false, samples: 0, shadow: 1024, city: 0.36, budget: 80e6, drops: 1800, dof: 0 },
   // no graphics card: the processor draws, so everything that can go, goes
-  lite: { dpr: 1, maxPx: 0.26e6, minScale: 0.6, ao: false, refl: false, samples: 0, shadow: 512, city: 0.22, budget: 60e6, drops: 500, dof: 0 },
+  lite: { dpr: 1, maxPx: 2.1e6, minScale: 0.6, ao: false, refl: false, samples: 0, shadow: 1024, city: 0.36, budget: 60e6, drops: 500, dof: 0 },
 };
 export const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 /** A starting guess only; the frame loop corrects it within seconds. */
