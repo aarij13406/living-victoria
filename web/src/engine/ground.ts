@@ -89,14 +89,14 @@ void main(){
 
 
 const VERT_S = COMMON_VERT + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; uniform vec3 uPal[41]; uniform float uGrass; varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; flat varying vec4 vI; flat varying vec3 vC;
+attribute vec4 pos4; attribute vec4 attr; uniform vec3 uPal[41]; uniform float uGrass; varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; varying vec4 vI; varying vec3 vC;
 void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; int m=int(A.x+.5); vAcross=A.y/127.5-1.; vAlong=pos4.w*8191.75; bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25; bool road=m>=28&&m<=34||m==39; vI=vec4(A.x,A.z*.25,A.w,road?2.:veg?1.:0.); vC=uPal[m]; if(veg) vC=mix(vC,vec3(.44,.43,.28),(1.-uGrass)*.4); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG_S = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; flat varying vec4 vI; flat varying vec3 vC; uniform float uMode,uMaskLo;
+varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; varying vec4 vI; varying vec3 vC; uniform float uMode,uMaskLo;
 void main(){
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard; int m=int(vI.x+.5); vec3 alb=vC, N=vec3(0.,1.,0.), emit=vec3(0.); float n1=noise(vW.xz*.011);
   if(vI.w>1.5){ float hw=vI.y*.5, d=vAcross*hw, px=length(dFdx(vW))+.02;
-    if(m>=30&&m<=32&&px<1.2){ float n=floor(mod(vI.z,16.)+.5), one=step(15.5,mod(vI.z,32.)), lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/max(n,1.), vis=1.2-px;
+    if(m>=30&&m<=32&&px<1.2){ float n=floor(mod(floor(vI.z+.5),16.)+.5), one=step(15.5,mod(floor(vI.z+.5),32.)), lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/max(n,1.), vis=1.2-px;
       if(n>1.5){ float c=(d+lw*n*.5)/lw, k=floor(c+.5), o=abs(c-k)*lw; if(k>.5&&k<n-.5){ bool ctr=one<.5&&abs(k-floor(n*.5))<.1; float b=clamp((.10-abs(o-(ctr?.16:0.)))/px+.5,0.,1.); alb=mix(alb,ctr?vec3(.86,.66,.2):vec3(.93,.91,.86),b*vis*(ctr?1.:step(.6,fract(vAlong/12.)))*.8); } }
       if(m>=31) alb=mix(alb,vec3(.9),clamp((.08-abs(abs(d)-hw+.55))/px+.5,0.,1.)*.5*vis); }
     alb*=.92+.14*n1; if(uLamps>.01&&m!=33&&m!=34){ float a=(fract(vAlong/40.)-.5)*40.; emit=vec3(1.,.74,.44)*(alb+.1)*uLamps*(m==28?0.:m==29?.12:.62)*mix(exp(-(a*a+d*d)*.008),.3,clamp(px*.3,0.,1.)); }

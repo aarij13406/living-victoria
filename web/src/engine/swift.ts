@@ -1,5 +1,5 @@
-/** Set by boot.ts, before anything is drawn, on a computer without a graphics card: the same city from far simpler shaders. */
-export const SWIFT = !!(globalThis as any).lbSwift;
+/** Set by boot.ts, before anything is drawn, on built-in graphics, phones and computers without a graphics card: the same city from far simpler shaders, so that it is sharp and smooth there too. */
+export const SWIFT = !!(globalThis as any).lbSwift; /** ...and the processor does the drawing */ export const SOFT = (globalThis as any).lbSwift === 'soft';
 /** what every material shares, at a tenth of the arithmetic: one shadow sample, no cloud shadows, plain fog */
 export const SWIFT_COMMON = /* glsl */ `
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
@@ -12,7 +12,7 @@ bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); i
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){return texture(uNoise,p).r;}
-float shadowAt(vec3 wp, vec3 N){ if(uShadowOn<.5) return 1.; vec4 c=uShadowMat*vec4(wp+N*uShadowWorld*1.6,1.); vec3 s=c.xyz*.5+.5; if(s.z>1.||s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; return texture(uShadowMap,vec3(s.xy,s.z-.0006)); }
+float shadowAt(vec3 wp, vec3 N){ if(uShadowOn<.5) return 1.; vec4 c=uShadowMat*vec4(wp+N*uShadowWorld*1.6,1.); vec3 s=c.xyz*.5+.5; if(s.z>1.||s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; ${SOFT ? 'return texture(uShadowMap,vec3(s.xy,s.z-.0006));' : 'vec2 e=vec2(uShadowTexel*.75,uShadowTexel*.35); s.z-=.0006; return (texture(uShadowMap,vec3(s.xy+e,s.z))+texture(uShadowMap,vec3(s.xy-e,s.z))+texture(uShadowMap,vec3(s.xy+vec2(-e.y,e.x),s.z))+texture(uShadowMap,vec3(s.xy+vec2(e.y,-e.x),s.z)))*.25;'} }
 float cloudAt(vec2 xz){ return smoothstep(.74-uCloud*.5,.98-uCloud*.42,noise(xz*.000055+uCloudOff)+.06); }
 float cloudShadow(vec3 wp){ return 1.; }
 vec3 sky(vec3 d){ return mix(uHorizon,uZenith,clamp(d.y*2.2,0.,1.)); }

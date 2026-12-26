@@ -83,7 +83,7 @@ void main(){
 
 /** Without a graphics card: colours are picked once per corner, windows are one pattern, light is one shadow sample. */
 const VERT_S = SWIFT_COMMON + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; flat varying vec3 vWall,vRoof; flat varying vec4 vS; flat varying vec4 vR4;
+attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vec4 A=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
   if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.);
@@ -103,7 +103,7 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
   if(tint==1&&H>40.&&vH>H*.72){ wall=roof=vec3(.93,.66,.17); wf=0.; } if(tint==3&&vH>H*.6){ wall=roof=vec3(.88,.87,.83); wf=0.; } if(tint==7&&vH>H*.55) roof=wall=mix(wall,vec3(.30,.46,.39),.8); if(tint==5) wall=mix(wall,vec3(.09,.23,.16),.85);
   wall*=.92+.18*r3; roof*=.9+.2*r3; vWall=wall; vRoof=roof; vS=vec4(ww,fh,wf*.5,wfh*.5); vR4=vec4(r,H,glass,(H>42.||st==5||st==4||st==7||st==6)?1.:0.); if(st==8) vR4.w=2.; }`;
 const FRAG_S = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; flat varying vec3 vWall,vRoof; flat varying vec4 vS; flat varying vec4 vR4; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4; uniform float uMode,uMaskLo;
 void main(){
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
   vec3 dx=dFdx(vP), dy=dFdy(vP), N=normalize(cross(dx,dy)); vec3 E=cameraPosition-vW; if(dot(N,E)<0.) N=-N; vec3 alb, emit=vec3(0.); float ao=1.;
@@ -112,7 +112,7 @@ void main(){
     if(vS.z>.01&&vH>0.&&vH<vR4.y-.4){ float px=max(abs(dx.x)+abs(dx.z)+abs(dx.y),abs(dy.x)+abs(dy.z)+abs(dy.y)); vec2 t=normalize(vec2(-N.z,N.x)); t=floor(t*64.+.5)/64.; vec2 q=vec2(dot(vP.xz,t),vH)/vS.xy, ce=floor(q), f=abs(q-ce-.5), aa=vec2(px)/vS.xy; float lod=clamp(1.5-max(aa.x,aa.y)*1.6,0.,1.);
       vec2 e=clamp((vS.zw-f)/max(aa,.02)+.5,0.,1.); float win=mix(vS.z*vS.w*3.4,e.x*e.y,lod); vec3 gl=mix(vec3(.15,.18,.21),uSkyCol*.55,.35+.4*vR4.z);
       alb=mix(alb,gl,win*.86); if(px<.25){ float sill=step(f.x,vS.z+.03)*step(-(q.y-ce.y-.5),vS.w+.09)*step(vS.w,-(q.y-ce.y-.5)); alb*=1.+.22*sill; }
-      if(uLamps>.02){ float id=h21(ce+vR4.x*311.), on=mix(.22,step(id,vR4.w>.5?.24:.34),lod); emit=mix(vec3(1.,.62,.30),vec3(1.,.86,.66),fract(id*7.3))*on*win*uLamps*(.5+.8*fract(id*31.)); } }
+      if(uLamps>.02){ float id=h21(ce+floor(vR4.x*255.+.5)*1.7), on=mix(.22,step(id,vR4.w>.5?.24:.34),lod); emit=mix(vec3(1.,.62,.30),vec3(1.,.86,.66),fract(id*7.3))*on*win*uLamps*(.5+.8*fract(id*31.)); } }
     if(vH>vR4.y-.6&&vR4.w<1.5) alb*=1.1; }
   if(vR4.w>1.5) emit=vec3(1.,.72,.42)*uLamps*.08;
   if(uPlain>0.) alb=mix(alb,N.y>.32?vec3(.80,.78,.73):vec3(.72,.70,.65),uPlain); alb=mix(alb,vec3(.88,.90,.94),uSnow*smoothstep(.45,.8,N.y)*.94);

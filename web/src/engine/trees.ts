@@ -37,7 +37,7 @@ void main(){
 }`;
 
 const FRAG_S = COMMON_FRAG + /* glsl */ `varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp;
-void main(){ bool con=vR>.86; float r2=fract(vR*13.7); vec3 g=con?mix(vec3(.060,.112,.072),vec3(.092,.140,.084),r2):mix(vec3(.115,.170,.070),vec3(.185,.225,.095),r2); if(!con) g=mix(g,vec3(.24,.20,.13),(1.-uLeaf)*.75); vec3 N=normalize(vN); float ao=mix(.42,1.,smoothstep(.05,.85,vY)); g*=.88+.24*h21(floor(vLp.xy*7.)+vR*77.);
+void main(){ bool con=vR>.86; float r2=fract(vR*13.7); vec3 g=con?mix(vec3(.060,.112,.072),vec3(.092,.140,.084),r2):mix(vec3(.115,.170,.070),vec3(.185,.225,.095),r2); if(!con) g=mix(g,vec3(.20,.22,.11),(1.-uLeaf)*.5); vec3 N=normalize(vN); float ao=mix(.42,1.,smoothstep(.05,.85,vY)); g*=.88+.24*h21(floor(vLp.xy*7.)+vR*77.);
   gl_FragColor=vec4(fog(lit(g,N,vW,ao)+vec3(1.,.72,.42)*g*uLamps*.1*(1.-vY),vW,cameraPosition),1.); }`;
 export const treeUniforms = { uKeep: { value: 1 }, uA2C: { value: 1 } };
 export const treeMaterial = new THREE.ShaderMaterial({ uniforms: { ...U, ...treeUniforms }, vertexShader: COMMON_VERT + V_BODY, fragmentShader: SWIFT ? FRAG_S : FRAG, alphaToCoverage: !SWIFT });

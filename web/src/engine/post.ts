@@ -71,14 +71,14 @@ export class Post {
     float l(vec3 c){ float v=dot(c,vec3(.25,.6,.15)); return v/(v+.6); }
     void main(){ vec3 m=texture2D(t,vUv).rgb, n=texture2D(t,vUv+vec2(0.,px.y)).rgb, s=texture2D(t,vUv-vec2(0.,px.y)).rgb, e=texture2D(t,vUv+vec2(px.x,0.)).rgb, w=texture2D(t,vUv-vec2(px.x,0.)).rgb;
       float M=l(m),A=l(n),B=l(s),C=l(e),D=l(w), hi=max(M,max(max(A,B),max(C,D))), lo=min(M,min(min(A,B),min(C,D))), k=clamp((hi-lo-.05)*5.,0.,.55); vec3 av=abs(A+B-2.*M)>abs(C+D-2.*M)?(n+s)*.5:(e+w)*.5; vec3 c=mix(m,av,k*.62);
-      c=max(c*expo,0.); c=c*(1.+c*.35)/(1.+c*1.02); vec3 g=pow(c,vec3(1./2.2)); g=g*g*(3.-2.*g)*.42+g*.58; float L=dot(g,vec3(.2126,.7152,.0722)); g=L+(g-L)*(1.18+.1*night); gl_FragColor=vec4(clamp(g,0.,1.),1.); }`, { t: null, px: new THREE.Vector2(), night: 0, soft: 0, expo: 1 });
+      c=max(c*expo,0.); c*=.80; c=c*(1.+c*.12)/(1.+c*.95); vec3 g=pow(c,vec3(1./2.2)); g=g*g*(3.-2.*g)*.42+g*.58; float L=dot(g,vec3(.2126,.7152,.0722)); g=L+(g-L)*(1.18+.1*night); gl_FragColor=vec4(clamp(g,0.,1.),1.); }`, { t: null, px: new THREE.Vector2(), night: 0, soft: 0, expo: 1 });
 
   constructor(private r: THREE.WebGLRenderer) { this.quad.frustumCulled = false; this.scene.add(this.quad); }
   private mat(fs: string, u: Record<string, any>) { return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false }); }
 
   /** w,h: internal render size · ow,oh: canvas size */
   size(w: number, h: number, ow: number, oh: number) {
-    if (SWIFT) { this.w = w; this.h = h; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true }); this.refl ??= new THREE.WebGLRenderTarget(1, 1); return; }
+    if (SWIFT) { this.w = w; this.h = h; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true, samples: this.samples }); this.refl ??= new THREE.WebGLRenderTarget(1, 1); return; }
     this.w = w; this.h = h; this.ow = ow; this.oh = oh; for (const x of [this.rt, this.refl, this.ao, this.ao2, this.ldr, this.ldr2, ...this.mips, ...this.ups]) x?.dispose(); this.ldr2 = null;
     const mk = (a: number, b: number, extra: any = {}) => new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
     this.rt = mk(w, h, { depthBuffer: true, samples: this.samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
