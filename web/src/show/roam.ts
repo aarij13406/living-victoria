@@ -94,7 +94,7 @@ export class Roam {
       const bob = walk ? Math.sin(performance.now() / 125) * Math.min(1, this.spd / 6.5) * 0.035 : 0; cam.position.set(this.x, this.y + bob, this.z); az = this.yaw; pt = this.pitch; this.hd = this.yaw; near = walk ? 0.3 : 0.8; fov = walk ? 66 : 60;
     }
     if (innerHeight > innerWidth) fov += 12; const A = az * RAD, T = clamp(pt, -88, 88) * RAD; cam.up.set(0, 1, 0); this.look.set(cam.position.x + Math.sin(A) * Math.cos(T), cam.position.y + Math.sin(T), cam.position.z - Math.cos(A) * Math.cos(T)); cam.lookAt(this.look); if (roll) cam.rotateZ(-roll * RAD);
-    cam.fov = fov; cam.near = near; cam.far = 16000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); rig.at.copy(cam.position); rig.focus.set(cam.position.x + Math.sin(A) * 1100, 0, cam.position.z - Math.cos(A) * 1100); const h_ = Math.max(4, cam.position.y - ground(cam.position.x, cam.position.z)); Object.assign(rig.pose, { x: cam.position.x + Math.sin(A) * 60, z: cam.position.z - Math.cos(A) * 60, dist: clamp(70 + h_ * 0.7, 70, 900), az, tilt: clamp(-pt, 5, 60) }); Object.assign(rig.goal, rig.pose);
+    cam.fov = fov; cam.near = near; cam.far = 16000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); rig.at.copy(cam.position); rig.focus.set(cam.position.x + Math.sin(A) * 1100, 0, cam.position.z - Math.cos(A) * 1100); const h_ = Math.max(4, cam.position.y - ground(cam.position.x, cam.position.z)); this.en.city.aloft(h_); Object.assign(rig.pose, { x: cam.position.x + Math.sin(A) * 60, z: cam.position.z - Math.cos(A) * 60, dist: clamp(70 + h_ * 0.7, 70, 900), az, tilt: clamp(-pt, 5, 60) }); Object.assign(rig.goal, rig.pose);
     this.tHud -= dt; if (this.tHud <= 0) { this.tHud = 0.4; this.hud(); }
   }
   private dirv: [number, number] = [1, 0];
