@@ -8,14 +8,18 @@ jobs:
     timeout-minutes: 15
     env: { GH_TOKEN: '${{ github.token }}', U: 'https://living-victoria.aarij13406.workers.dev' }
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
       - run: |
-          mkdir film; cd film; curl -s $U/api/health | tee health.json; echo
-          curl -s $U/api/sources > sources.json; curl -s $U/api/history/range > range.json
-          curl -sN --max-time ${{ inputs.seconds }} $U/api/stream | while IFS= read -r l; do printf '%s %s\n' "$(date +%s%3N)" "$l"; done > stream.txt || true
+          mkdir film; cd film; curl -s $U/api/sources > sources.json; echo '{"from":0,"to":0,"frames":0,"density":[]}' > range.json
+          node ../tools/film/record.mjs $U ${{ inputs.seconds }}
           python3 - <<'P'
           import json,urllib.request,urllib.parse
+          d={'up':[]}
           for l in open('stream.txt'):
-              if ' data: {' in l: d=json.loads(l.split(' data: ',1)[1]); break
+              if ' data: {' in l: d['up']+=json.loads(l.split(' data: ',1)[1]).get('up') or []
           n=0
           for e in d['up']:
               i=e.get('props',{}).get('image')
