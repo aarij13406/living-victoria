@@ -71,6 +71,8 @@ export class City {
   /** open sea? */
   sea_(x: number, z: number): boolean { const d = this.shoreData; if (!d) return false; const [x0, z0, w, h, nw, nh] = this.shoreBox, u = Math.floor(((x - x0) / w) * nw), q = Math.floor(((z - z0) / h) * nh); return u < 0 || q < 0 || u >= nw || q >= nh ? true : d[q * nw + u] > 6; }
   /** bridges are drawn a little in front of what they cross; seen from the street that must shrink with the distance */
+  /** the ground gives way to its roads only near the street: from higher up it would sink below the sea */
+  aloft(h: number) { const k = Math.max(0, Math.min(1, 1 - (h - 9) / 12)); this.mats.base.uniforms.uPush.value = k; this.mats.structure.polygonOffsetUnits = k > 0 ? -40 : -400; }
   close(on: boolean) { this.mats.base.uniforms.uPush.value = on ? 1 : 0; this.mats.structure.polygonOffsetUnits = on ? -40 : -1600; }
   /** trees beside a bus lane, by tile: which, and how tall they may be (tools/lanes.ts) */ private lowTrees: Record<string, number[]> | null = null;
   waterInView = true; private shoreData: Uint8Array | null = null; private shoreBox = [0, 0, 1, 1, 1, 1]; private ray = new THREE.Raycaster();
