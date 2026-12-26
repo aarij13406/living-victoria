@@ -27,8 +27,8 @@ export class View {
   px(p: [number, number]): [number, number] { return [(p[0] - this.u) / this.m + this.W / 2, this.H / 2 - (p[1] - this.v) / this.m]; }
   /** which way a compass bearing points on screen, in radians clockwise from up */
   turn(deg: number) { const r = (deg * Math.PI) / 180, [u, v] = this.uv(Math.sin(r), -Math.cos(r)); return Math.atan2(u, v); }
-  get least() { return 0.34; } get most() { return Math.max((this.box.u1 - this.box.u0) / this.W, (this.box.v1 - this.box.v0) / this.H) * 0.8; }
-  private hold() { const g = this.g; g.m = clamp(g.m, this.least, this.most); g.u = clamp(g.u, this.box.u0, this.box.u1); g.v = clamp(g.v, this.box.v0, this.box.v1); }
+  get least() { return 0.34; } get most() { return Math.max((this.box.u1 - this.box.u0) / this.W, (this.box.v1 - this.box.v0) / this.H) * 0.46; }
+  private hold() { const g = this.g; g.m = clamp(g.m, this.least, this.most); const b = this.box, iu = Math.min((b.u1 - b.u0) * 0.42, this.W * g.m * 0.4), iv = Math.min((b.v1 - b.v0) * 0.42, this.H * g.m * 0.4); g.u = clamp(g.u, b.u0 + iu, b.u1 - iu); g.v = clamp(g.v, b.v0 + iv, b.v1 - iv); }
   set(p: [number, number], m: number) { this.u = this.g.u = p[0]; this.v = this.g.v = p[1]; this.m = this.g.m = m; this.fly = null; this.dirty = true; }
   goTo(p: [number, number], m: number, T?: number) { const d = Math.hypot(p[0] - this.u, p[1] - this.v), far = d / Math.max(this.W, 1); this.fly = { a: [this.u, this.v, Math.log(this.m)], b: [p[0], p[1], Math.log(clamp(m, this.least, this.most))], t: 0, T: T ?? clamp(0.9 + Math.log10(1 + d / 300) * 0.8, 0.9, 3.4), hop: Math.max(0, Math.log(far * 0.8) - Math.max(Math.log(this.m), Math.log(m))) }; this.g = { u: p[0], v: p[1], m: clamp(m, this.least, this.most) }; }
   /** keeps a moving thing in the middle */
@@ -69,7 +69,7 @@ export class View {
   }
   get waiting() { return this.load + this.queue.length; }
   private draw() {
-    this.frame++; const c = this.ctx, d = this.dpr, T = this.meta.tile, now = performance.now(), W = this.canvas.width, H = this.canvas.height; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = this.moving ? 'low' : 'high'; c.fillStyle = this.when === 'day' ? '#4c8a98' : '#0a1024'; c.fillRect(0, 0, W, H);
+    this.frame++; const c = this.ctx, d = this.dpr, T = this.meta.tile, now = performance.now(), W = this.canvas.width, H = this.canvas.height; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = this.moving ? 'low' : 'high'; c.fillStyle = this.when === 'day' ? '#386a79' : '#000d2b'; c.fillRect(0, 0, W, H);
     const z = clamp(Math.floor(Math.log2(this.m / d / this.meta.mpp) + 0.3), 0, this.top), S = this.meta.mpp * T * 2 ** z, k = d / this.m, ox = W / 2 - this.u * k, oy = H / 2 + this.v * k, w = S * k, x0 = Math.floor(-ox / w), x1 = Math.floor((W - ox) / w), y0 = Math.floor(-oy / w), y1 = Math.floor((H - oy) / w), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const L: [number, number][] = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L.push([x, y]); L.sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy)); /* asked for last, fetched first */
     for (const [x, y] of L) {

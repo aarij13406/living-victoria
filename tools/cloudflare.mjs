@@ -18,6 +18,8 @@ export const REGISTRY = ${JSON.stringify(reg)} as unknown as SourceRecord[];\n`)
 const O = 'dist-cf'; rmSync(O, { recursive: true, force: true }); cpSync('dist', O, { recursive: true }); rmSync(`${O}/city`, { recursive: true, force: true }); cpSync(tiles, `${O}/city`, { recursive: true });
 // Tiles are kept gzipped. Here they go up under their plain names, still gzipped, and the page unpacks them itself.
 let n = 0; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else { if (p.endsWith('.gz')) { const q = p.slice(0, -3); if (q.endsWith('.json') && existsSync(q)) rmSync(p); else renameSync(p, q); } n++; } } }; walk(O);
+// the HD map's pictures are kept for a year by browsers, so their address carries the version
+if (existsSync(`${O}/city/still/v.json`)) { const f = `${O}/city/still/meta.json`; writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), v: JSON.parse(readFileSync(`${O}/city/still/v.json`, 'utf8')).v })); }
 writeFileSync(`${O}/index.html`, readFileSync(`${O}/index.html`, 'utf8').replaceAll('%PUBLIC_URL%', url));
 const form = city.newsletter ? new URL(city.newsletter.action).origin : "'none'", frames = ["'self'", ...(city.embed ?? [])].join(' ');
 writeFileSync(`${O}/_headers`, `/*
