@@ -1,0 +1,38 @@
+# Draws the HD picture map (tools/still) that computers without a graphics card see, and pins it in cities/victoria/still.env. Run by hand after the city itself is rebuilt.
+name: Draw the HD map
+on: { workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } }
+    env: { CITY: victoria, GH_TOKEN: '${{ github.token }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build:cf
+      - run: |
+          mkdir data && gh release download film -p film-data.tgz && tar xzf film-data.tgz -C data
+          (node tools/film/serve.mjs "$PWD/dist-cf" "$PWD/data" > serve.log 2>&1 &); sleep 2; export CHROME=$(which google-chrome)
+          for w in day night; do for try in 1 2 3; do timeout 1500 node tools/still/render.mjs pieces http://localhost:8800/ ${{ matrix.part }}/16 $w && break; done; done
+          ls pieces | wc -l; du -sh pieces
+      - uses: actions/upload-artifact@v5
+        with: { name: 'pieces-${{ matrix.part }}', path: pieces, compression-level: 0, retention-days: 3 }
+  cut:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { path: pieces }
+      - run: |
+          pip install pillow; python3 tools/still/assemble.py pieces still; du -sh still; find still -type f | wc -l
+          H=$(find still -type f | sort | xargs cat | sha256sum | cut -c1-10); echo "{\"v\":\"$H\"}" > still/v.json; F=living-victoria-still-$H.tar; tar cf $F still
+          gh release view still > /dev/null 2>&1 || gh release create still --prerelease --title "HD map" --notes "The picture map for computers without a graphics card."
+          gh release upload still $F --clobber
+          printf 'STILL_FILE=%s\nSTILL_SHA256=%s\nSTILL_URL=https://github.com/%s/releases/download/still\n' $F $(sha256sum $F | cut -d' ' -f1) $GITHUB_REPOSITORY > cities/victoria/still.env
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com; git add cities/victoria/still.env; git commit -m "Pin the HD map $H"; git pull --rebase; git push

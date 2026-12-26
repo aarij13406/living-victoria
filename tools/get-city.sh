@@ -12,3 +12,6 @@ echo "$CITY_SHA256  $T" | sha256sum -c - || { echo "checksum mismatch"; exit 1; 
 P=$(dirname "$TILES"); mkdir -p "$P"; rm -rf "$TILES.new"; mkdir "$TILES.new"; tar -xf "$T" -C "$TILES.new" --strip-components=1
 rm -rf "$TILES.old"; [ -d "$TILES" ] && mv "$TILES" "$TILES.old"; mv "$TILES.new" "$TILES"; rm -rf "$TILES.old"
 chmod -R a+rX "$TILES"; echo "city $CITY_FILE installed"
+# the HD picture map, for a city that has one
+if [ -f "$CITY_DIR/still.env" ]; then . "$CITY_DIR/still.env"; S=release/$STILL_FILE; mkdir -p release; [ -s "$S" ] || { curl -fL --retry 3 -o "$S.part" "$STILL_URL/$STILL_FILE"; mv "$S.part" "$S"; }
+  echo "$STILL_SHA256  $S" | sha256sum -c - || { echo "checksum mismatch"; exit 1; }; rm -rf "$TILES/still"; tar -xf "$S" -C "$TILES"; echo "HD map $STILL_FILE installed"; fi
