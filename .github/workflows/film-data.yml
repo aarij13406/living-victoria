@@ -1,0 +1,28 @@
+# Records a few minutes of the live city, to draw a film from.
+name: Record for a film
+on: { workflow_dispatch: { inputs: { seconds: { default: '240' } } } }
+permissions: { contents: write }
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}', U: 'https://living-victoria.aarij13406.workers.dev' }
+    steps:
+      - run: |
+          mkdir film; cd film; curl -s $U/api/health | tee health.json; echo
+          curl -s $U/api/sources > sources.json; curl -s $U/api/history/range > range.json
+          curl -sN --max-time ${{ inputs.seconds }} $U/api/stream | while IFS= read -r l; do printf '%s %s\n' "$(date +%s%3N)" "$l"; done > stream.txt || true
+          python3 - <<'P'
+          import json,urllib.request,urllib.parse
+          for l in open('stream.txt'):
+              if ' data: {' in l: d=json.loads(l.split(' data: ',1)[1]); break
+          n=0
+          for e in d['up']:
+              i=e.get('props',{}).get('image')
+              if i and e['kind']=='camera':
+                  try:
+                      r=urllib.request.Request('https://living-victoria.aarij13406.workers.dev/api/img?u='+urllib.parse.quote(i,safe=''),headers={'user-agent':'Mozilla/5.0'}); open('cam-%d.jpg'%n,'wb').write(urllib.request.urlopen(r,timeout=20).read()); open('cams.txt','a').write('%d %s\n'%(n,i)); n+=1
+                  except Exception as x: print(i,x)
+          P
+          ls -l; tar czf ../film-data.tgz .; cd ..; gh release view film -R $GITHUB_REPOSITORY > /dev/null 2>&1 || gh release create film -R $GITHUB_REPOSITORY --prerelease --title "Film" --notes "Working files for the launch film."
+          gh release upload film film-data.tgz --clobber -R $GITHUB_REPOSITORY

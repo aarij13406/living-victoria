@@ -1,0 +1,22 @@
+# Wildlife every hour and satellite orbits every six, left in the release "feeds" for the live city: both services turn away Cloudflare's shared addresses.
+name: Slow feeds
+on:
+  schedule: [{ cron: '17 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: feeds
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env: { CITY: victoria, GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: |
+          S=""; [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ $(( 10#$(date -u +%H) % 6 )) = 0 ] && S=sky
+          npx tsx tools/mirror.ts mirror $S
+          gh release view feeds > /dev/null 2>&1 || gh release create feeds --prerelease --title "Slow feeds" --notes "Refreshed by the Slow feeds workflow. Wildlife: iNaturalist. Orbits: CelesTrak."
+          gh release upload feeds mirror/*.json --clobber

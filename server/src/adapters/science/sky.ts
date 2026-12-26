@@ -1,5 +1,6 @@
 import { defineAdapter, ts, localDate, localOffsetMs } from '../../core/adapter.ts';
 import { CENTER, type CityEvent, type Entity } from '../../../../shared/model.ts';
+import { mirrored } from '../../core/mirror.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { HM, LOCALE } from '../../../../shared/units.ts';
 import { fromOmm, look, sgp4, subpoint, sunlit, sunVec, type Elements, type Vec } from './_orbit.ts';
@@ -14,6 +15,7 @@ export const day = (t: number) => new Intl.DateTimeFormat(LOCALE, { timeZone: CI
 export const sunEl = (t: number) => look(sunVec(t), t, LAT, LON).el;
 
 const FAMOUS: Record<number, string> = { 25544: 'International Space Station', 48274: 'Tiangong space station', 20580: 'Hubble Space Telescope' };
+export const SAT_GROUPS = ['stations', 'visual'], satUrl = (g: string) => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=json`;
 /** CelesTrak: fetched at most every 6 h (their limit is one download per 2 h per group); positions are propagated locally. */
 let sats: { el: Elements; at: (t: number) => Vec }[] = [], satsAt = 0, passes: CityEvent[] = [], passesAt = 0;
 
@@ -27,7 +29,7 @@ const celestrak = defineAdapter({
       let raw = ctx.cacheGet<any[]>('gp');
       if (!raw) {
         raw = [];
-        for (const g of ['stations', 'visual']) raw.push(...await ctx.json(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=json`, { timeoutMs: 40000 }));
+        for (const g of SAT_GROUPS) raw.push(...await ctx.json(mirrored('celestrak-' + g, satUrl(g)), { timeoutMs: 40000 }));
         ctx.cacheSet('gp', raw, 6 * 3600e3);
       }
       const seen = new Set<number>(), list: typeof sats = [];
