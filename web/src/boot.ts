@@ -1,4 +1,4 @@
-import { guessTier } from './engine/device.ts';
+import { guessTier } from './engine/gpu.ts';
 /**
  * Which city to open. With a graphics card: the 3D one. Without: the HD picture map, drawn once by the 3D engine, which is
  * sharp and moves smoothly on any computer. ?view=map and ?view=3d choose by hand.
