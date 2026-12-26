@@ -94,7 +94,7 @@ export class Engine {
   start() {
     let last = performance.now(), acc = 0, n = 0; const loop = () => {
       requestAnimationFrame(loop); if (document.hidden || this.manual) { last = performance.now(); acc = n = 0; return; } const now = performance.now(), raw = now - last; last = now; this.even += (raw - this.even) * (Math.abs(raw - this.even) > 40 ? 1 : 0.35); const dt = Math.min(0.1, this.even / 1000); /* the clock of the motion is evened out, so one late frame is not also a jump */
-      if (this.auto && this.pxBudget == null) { const k = this.pace.frame(raw, this.moving); if (Math.abs(k - this.moveK) > 0.01) { this.moveK = k; this.inner(); } } acc += raw; n++; if (acc > 500) { this.fps = (n * 1000) / acc; this.frameMs = acc / n; acc = 0; n = 0; this.adapt(now); } this.frame(dt, now);
+      if (this.auto && this.pxBudget == null) { const k = this.pace.frame(raw, this.moving); if (Math.abs(k - this.moveK) > 0.01) { this.moveK = k; this.inner(); } } acc += raw; n++; if (acc > 500) { this.fps = (n * 1000) / acc; this.frameMs = acc / n; acc = 0; n = 0; if (this.frameMs < 420) this.adapt(now); } this.frame(dt, now);
     }; loop();
   }
   /**

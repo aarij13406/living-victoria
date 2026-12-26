@@ -8,6 +8,7 @@ export class Pace {
   constructor(public target = 16.7, public min = 0.7) {}
   /** One frame took `ms`. Returns the share to draw the next one at. */
   frame(ms: number, moving: boolean): number {
+    if (ms > 420) return this.k; // a tab in the background is not a slow machine
     this.rest = moving ? 0 : this.rest + ms; if (this.capFor > 0) this.capFor -= ms; else this.cap = 1; this.raised += ms;
     if (!moving) { this.n = this.sum = 0; this.skip = 1; return this.rest < 220 ? this.k : 1; }
     if (this.skip > 0) { this.skip--; return this.k; }                    // a frame that changes size, or follows a rest, says nothing
