@@ -28,7 +28,7 @@ writeFileSync(`${O}/_headers`, `/*
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 ${['b', 'f', 'g', 'l', 'm', 't'].map((k) => `/city/${k}/*\n  Cache-Control: public, max-age=31536000, immutable`).join('\n')}
-/city/still/*/*
+/city/still/*
   Cache-Control: public, max-age=31536000, immutable
 /city/*.bin
   Content-Type: application/octet-stream

@@ -29,8 +29,8 @@
     { "id": "bct-victoria", "name": "BC Transit Victoria", "vehicles": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48", "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48" }
   ],
   "view": {
-    "open": { "x": -252, "z": 689, "dist": 3600, "az": 25, "tilt": 27 },
-    "openPhone": { "x": -252, "z": 689, "dist": 5200, "az": 25, "tilt": 32 }
+    "open": { "x": -290, "z": 760, "dist": 2000, "az": 34, "tilt": 25 },
+    "openPhone": { "x": -290, "z": 760, "dist": 2900, "az": 34, "tilt": 30 }
   },
   "places": [
     [

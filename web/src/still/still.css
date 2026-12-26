@@ -1,0 +1,5 @@
+.flat #still,.flat .over{position:absolute;inset:0;width:100%;height:100%;display:block}.flat .over{pointer-events:none}.flat #still{cursor:grab;touch-action:none}.flat #still.hit{cursor:pointer}.flat #still.drag{cursor:grabbing}
+.flat .zoom{position:absolute;right:16px;bottom:20px;display:grid;gap:2px;padding:4px;border-radius:11px;background:var(--bg);pointer-events:auto}.flat .feedbox{max-width:300px}.flat .feed{max-height:30vh}
+.flat::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(420px 170px at 0 0,#0f1518c0 0,#0f151800 100%),radial-gradient(440px 330px at 0 100%,#0f1518c8 0,#0f151890 45%,#0f151800 100%)}.flat #ui,.flat .here{z-index:2}.flat .acts button:disabled{opacity:.4}
+.flat .card{width:min(420px,calc(100vw - 32px))}.flat .card button{color:#1b1712;background:var(--acc);border-radius:8px;padding:6px 14px;margin-top:8px;font-weight:600}.flat .feed em{display:none}
+@media(max-width:760px){.flat .zoom{display:none}.flat .feedbox{display:none}}

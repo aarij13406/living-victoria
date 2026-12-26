@@ -5,7 +5,7 @@
  */
 export class Pace {
   /** share of the resting resolution (per side) that this machine can move at */ k = 1; private n = 0; private sum = 0; private skip = 0; private good = 0; private raised = 1e9; private cap = 1; private capFor = 0; private rest = 1e9;
-  constructor(public target = 16.7, public min = 0.5) {}
+  constructor(public target = 16.7, public min = 0.7) {}
   /** One frame took `ms`. Returns the share to draw the next one at. */
   frame(ms: number, moving: boolean): number {
     this.rest = moving ? 0 : this.rest + ms; if (this.capFor > 0) this.capFor -= ms; else this.cap = 1; this.raised += ms;

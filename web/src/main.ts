@@ -36,7 +36,7 @@ const pref = (k: string, d: any) => { try { return JSON.parse(localStorage.getIt
 const canvas = document.getElementById('city') as HTMLCanvasElement;
 let en!: Engine;
 // without a graphics card a strong processor can still draw a lighter city
-try { en = new Engine(canvas, !!sess('force') || (!isPhone() && (navigator.hardwareConcurrency ?? 0) >= 8)); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.' : 'The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.', e instanceof SoftwareOnly); }
+try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.' : 'The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.', e instanceof SoftwareOnly); }
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // first view: the city's own choice, with a wider one for a phone if it gives one
 const OPENING = isPhone() ? CITY.view.openPhone ?? CITY.view.open : CITY.view.open, OPEN_FROM = { dist: OPENING.dist * 1.22, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
@@ -69,6 +69,8 @@ fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) =>
 }).catch(() => {});
 live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push((id) => { if (clock.isLive) fleet.drop(id); }); live.onEnv.push((k) => { if (k === 'radar') radar(); });
 fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
+// a first look in daylight: after dark the city opens in its afternoon light, and the bar at the foot brings the night back
+{ const t = hourIn(Date.now()); if (!hash && (t < 8 || t > 16)) clock.setLight(14.6); }
 live.start(); void fleet.load().catch(() => {});
 
 // -------------------------------------------------------------- the world follows the data
