@@ -34,12 +34,13 @@ export class Roam {
   private was = false; private live_ = false;
   // ---- starting and stopping
   private begin(w: Way) {
+    this.fleet.aboard = null;
     if (!this.live_) { this.live_ = true; this.dof = this.en.post.dof; this.en.post.dof = 0; this.attach(); this.en.city.close(true); document.body.classList.add('roaming'); U.uTrafficOn.value = 0; }
     if (w !== 'ride') count(w, undefined, true); else if (!this.craft) { const k = this.fleet.tracks.get(this.id!)?.kind; count(k === 'bus' ? 'ride-bus' : k === 'vessel' || k === 'ferry' ? 'ride-ship' : 'ride-plane'); } if (w === 'ride' && this.first) count('seat');
     this.way = w; this.lookY = this.lookP = 0; this.dist = 1; this.pull = 1; this.lift = 0; this.keys.clear(); this.stick = [0, 0]; this.k = 0; this.en.rig.follow = null; this.app.here?.set(null); this.app.close(); this.en.rig.own = (dt) => this.step(Math.min(dt, 0.06)); this.bar.hidden = false; this.draw();
   }
   end(fly = true) {
-    if (!this.way) return; const c = this.en.rig.cam.position, a = this.hd; this.way = null; this.live_ = false; this.id = null; this.craft = null; for (const f of this.off) f(); this.off = []; this.en.post.dof = this.dof; this.en.city.close(false); U.uTrafficOn.value = 1; this.bar.hidden = this.cock.hidden = this.pad.hidden = true; document.body.classList.remove('roaming', 'seated');
+    if (!this.way) return; const c = this.en.rig.cam.position, a = this.hd; this.way = null; this.live_ = false; this.id = null; this.fleet.aboard = null; this.craft = null; for (const f of this.off) f(); this.off = []; this.en.post.dof = this.dof; this.en.city.close(false); U.uTrafficOn.value = 1; this.bar.hidden = this.cock.hidden = this.pad.hidden = true; document.body.classList.remove('roaming', 'seated');
     this.en.rig.release(fly ? { x: c.x + Math.sin(a * RAD) * 120, z: c.z - Math.cos(a * RAD) * 120, dist: 1300, tilt: 30, az: a } : {}); this.onEnd?.();
   }
   walk(x: number, z: number, hd = this.en.rig.pose.az) { this.id = null; this.craft = null; const s = this.street(x, z); this.x = s.x; this.z = s.z; this.hd = s.hd == null ? hd : Math.abs(short(s.hd - hd)) > 90 ? s.hd + 180 : s.hd; this.yaw = this.hd; this.pitch = -1; this.y = Math.max(0, this.en.city.height(this.x, this.z)) + 1.75; this.first = true; this.begin('walk'); }
@@ -77,7 +78,7 @@ export class Roam {
     const rig = this.en.rig, cam = rig.cam, city = this.en.city, ground = (x: number, z: number) => Math.max(0, city.height(x, z)); this.k = Math.min(1, this.k + dt * 1.6); let fov = 62, az: number, pt: number, roll = 0, near = 0.6;
     if (this.way === 'ride') {
       const c = this.craft, t = c ? null : this.fleet.tracks.get(this.id!); if (c) c.step(dt); else if (!t) { this.app.say('It has left the map'); this.end(); return; }
-      const len = c ? c.back : t!.kind === 'vessel' ? Math.max(8, Number(t!.e.props.length) || 20) : MODELS[t!.model].len, sea = t && (t.kind === 'vessel' || t.kind === 'ferry'), air = t && (t.kind === 'aircraft' || t.kind === 'helicopter'), px = c ? c.pos.x : t!.x, pz = c ? c.pos.z : t!.z, py = c ? c.pos.y : t!.y, hd = c ? c.hd : t!.hd; this.hd += short(hd - this.hd) * (1 - Math.exp(-dt * (this.first ? 5 : c ? 2.6 : 2.1))); const a = this.hd * RAD;
+      const len = c ? c.back : t!.kind === 'vessel' ? Math.max(8, Number(t!.e.props.length) || 20) : MODELS[t!.model].len, sea = !!t && (t.kind === 'vessel' || t.kind === 'ferry'), air = t && (t.kind === 'aircraft' || t.kind === 'helicopter'), px = c ? c.pos.x : t!.x, pz = c ? c.pos.z : t!.z, py = c ? c.pos.y : t!.y, hd = c ? c.hd : t!.hd; this.fleet.aboard = this.first && sea ? this.id : null; this.hd += short(hd - this.hd) * (1 - Math.exp(-dt * (this.first ? 5 : c ? 2.6 : 2.1))); const a = this.hd * RAD;
       if (!this.drag && !this.first) { /* the view swings back behind once the hand is off */ } if (!this.drag && this.first) { this.lookY *= Math.exp(-dt * 0.35); this.lookP *= Math.exp(-dt * 0.35); }
       const slope = c || sea || air ? 0 : Math.atan2(ground(px + Math.sin(a) * 9, pz - Math.cos(a) * 9) - ground(px - Math.sin(a) * 9, pz + Math.cos(a) * 9), 18) / RAD; this.lift += (slope - this.lift) * (1 - Math.exp(-dt * 3));
       if (this.first) { const [f, u] = c ? c.eye : sea ? [len * 0.5 + 1, Math.max(3, len * 0.12)] : air ? [len * 0.5 + 1.2, 3.4] : [len * 0.5 + 0.35, 2.55], bob = sea ? Math.sin(performance.now() / 900) * 0.6 : c ? 0 : Math.sin(performance.now() / 210) * Math.min(1, this.spd / 8) * 0.05; cam.position.set(px + Math.sin(a) * f, py + u, pz - Math.cos(a) * f); az = this.hd + this.lookY; pt = (c ? c.pitch * 0.7 - 7 : sea ? -3 + bob : air ? -8 : -3 + this.lift + bob) + this.lookP; roll = c ? c.bank * 0.85 : 0; fov = 68; near = 0.5; }
