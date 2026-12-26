@@ -14,3 +14,4 @@
 .names{position:absolute;inset:0;overflow:hidden;pointer-events:none}.nm{position:absolute;left:0;top:0;padding:2px 7px;border-radius:6px;background:#12181ce0;color:#fffdf6;font:650 12px/14px 'Instrument Sans Variable',sans-serif;white-space:nowrap;opacity:0;transition:opacity .25s}.nm.in{opacity:1}.nm.k-startups{color:#ffd98c}.nm.got{background:#2c7a45f0}.ambient .names{display:none}
 .nextarrow{position:absolute;left:0;top:0;width:0;height:0;border:9px solid transparent;border-top:0;border-bottom:17px solid var(--acc);margin:-8px 0 0 -9px;filter:drop-shadow(0 1px 5px #000a)}.nextarrow[hidden]{display:none}
 .card{bottom:96px!important}.flying .names .nm,.names .nm{z-index:0}
+.dock{width:max-content}.dir .tabs .on:hover{background:var(--acc);color:#1b1712}@media(max-width:760px){.dock{width:auto}}
