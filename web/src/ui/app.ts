@@ -223,6 +223,7 @@ export class App {
       h('label', { class: 'auto', title: 'Move on when the narration ends' }, h('input', { type: 'checkbox', checked: this.tourAuto, onchange: (e: Event) => { this.tourAuto = (e.target as HTMLInputElement).checked; } }), 'Auto'),
       h('button', { onclick: () => this.tour(null, 0) }, 'End'));
   }
+  firstTour() { return this.hooks.tours?.tours[0]?.id ?? null; }
   private tourAuto = true;
   /** Under the last stop of a tour: who made the site, and its signup. */
   private tourEnd(): Node[] { const by = CITY.by, f = this.signup('bd-email-tour'); return by && f ? [h('p', { class: 'credits end' }, 'That was the last stop. ', CITY.title, ' is by ', by.url ? this.a(by.name, by.url) : by.name, '.'), f] : []; }

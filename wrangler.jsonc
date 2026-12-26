@@ -11,6 +11,6 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   "triggers": { "crons": ["*/15 * * * *"] },
   "alias": { "ws": "./cf/ws-stub.ts" },
-  "vars": { "CITY": "victoria", "AIRCRAFT_PROVIDER": "adsb.lol", "FRAME_HOURS": "48", "EVENT_DAYS": "7", "FEED_MIRROR": "https://github.com/aarij13406/living-victoria/releases/download/feeds" },
+  "vars": { "CITY": "victoria", "FRAME_HOURS": "48", "EVENT_DAYS": "7", "FEED_MIRROR": "https://github.com/aarij13406/living-victoria/releases/download/feeds" },
   "observability": { "enabled": true }
 }

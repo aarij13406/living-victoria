@@ -1,3 +1,4 @@
+import { mirrored } from '../../core/mirror.ts';
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
@@ -32,7 +33,7 @@ export default (CITY.transit ?? []).map((f) => {
       const d = vehiclePositions(await ctx.buffer(f.vehicles, { timeoutMs: 12e3 })), now = Date.now();
       if (f.gtfs && (!routes || now - routes.at > 24 * 3600e3)) {
         // a failed download keeps yesterday's names and is tried again in an hour
-        const r = await ctx.buffer(f.gtfs, { timeoutMs: 60e3 }).then(gtfsRoutes).catch(() => undefined);
+        const r = await (process.env.FEED_MIRROR ? ctx.json<Record<string, GtfsRoute>>(mirrored('gtfs-' + f.id, f.gtfs), { timeoutMs: 20e3 }) : ctx.buffer(f.gtfs, { timeoutMs: 60e3 }).then(gtfsRoutes)).catch(() => undefined);
         routes = r ? { at: now, r } : { at: now - 23 * 3600e3, r: routes?.r ?? {} };
       }
       const out: Entity[] = [];
@@ -40,7 +41,7 @@ export default (CITY.transit ?? []).map((f) => {
         if (!v.id || !inBounds(v.lat, v.lon, 0.05)) continue;
         const t = v.t ?? d.t ?? now; if (now - t > 10 * 60e3) continue;
         const r = v.route ? routes?.r[v.route] : undefined, kind = kindOf(r?.type), rail = kind !== 'bus';
-        const short = r?.short ?? v.route ?? '', name = r?.name || short;
+        /* without the names, a route's id often still carries its number: 30-VIC */ const short = r?.short ?? v.route?.replace(/^(\w{1,5})-[A-Z]{3}$/, '$1') ?? '', name = r?.name || short;
         out.push({
           id: `${id}:${v.id}`, kind, source: id, basis: 'observed', label: rail ? name || f.name : short ? `${short}` : f.name,
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,

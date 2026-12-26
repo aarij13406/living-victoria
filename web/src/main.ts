@@ -16,6 +16,7 @@ import { World } from './live/world.ts';
 import { layer, layerOfEntity } from './live/layers.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
+import { stage3d } from './show/stage3d.ts';
 import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
@@ -71,6 +72,7 @@ live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push
 fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
 // a first look in daylight: after dark the city opens in its afternoon light, and the bar at the foot brings the night back
 { const t = hourIn(Date.now()); if (!hash && (t < 8 || t > 16)) clock.setLight(14.6); }
+const opening = stage3d(en, live, fleet, world, app);
 live.start(); void fleet.load().catch(() => {});
 
 // -------------------------------------------------------------- the world follows the data
@@ -92,7 +94,7 @@ function noCard() { if (sess('nocard')) return; const c = h('section', { class: 
 function openUp(flySeconds: number) {
   boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
-  setTimeout(() => { if (en.soft2d) noCard(); else app.welcome(); }, hash ? 2500 : 5200);
+  setTimeout(() => { if (en.soft2d) noCard(); if (!app.ambient) opening.open(); }, hash ? 900 : 1500);
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 
@@ -102,4 +104,4 @@ canvas.addEventListener('pointermove', (e) => { if (e.buttons || performance.now
 canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; const [x, y] = at(e), m = world.pick(x, y); if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; } const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); return; } const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null, b = ray ? en.city.pick(ray) : null, f = ray ? future.pick(ray) : null; if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); else if (b) app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); else app.select(null); });
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
-en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather };
+en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, opening, fly: opening.fly };
