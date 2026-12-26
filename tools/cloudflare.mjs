@@ -17,6 +17,9 @@ const seen = new Set<string>();
 export const ADAPTERS: Adapter[] = ([${all.map((_, i) => `f${i}`).join(', ')}] as (Adapter | Adapter[])[]).flat().filter((a) => a && !seen.has(a.id) && seen.add(a.id));
 export const RULES: Rule[] = rules;
 export const REGISTRY = ${JSON.stringify(reg)} as unknown as SourceRecord[];\n`);
+// the feeds a page may ask for through this site when it holds the live city itself: every host the feeds name, and no other
+const hosts = [...new Set([...all.map((f) => readFileSync(f, 'utf8')).join('\n').matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)].map((m) => m[1]).concat((city.transit ?? []).flatMap((t) => [t.vehicles, t.gtfs]).filter(Boolean).map((x) => new URL(x).host)))].filter((h) => !/github|jsdelivr/.test(h)).sort();
+writeFileSync('cf/known.gen.ts', `${note}export const HOSTS: string[] = ${JSON.stringify(hosts)};\nexport const REGISTRY = ${JSON.stringify(reg)} as object[];\n`);
 const O = 'dist-cf'; rmSync(O, { recursive: true, force: true }); cpSync('dist', O, { recursive: true }); rmSync(`${O}/city`, { recursive: true, force: true }); cpSync(tiles, `${O}/city`, { recursive: true });
 // Tiles are kept gzipped. Here they go up under their plain names, still gzipped, and the page unpacks them itself.
 let n = 0; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else { if (p.endsWith('.gz')) { const q = p.slice(0, -3); if (q.endsWith('.json') && existsSync(q)) rmSync(p); else renameSync(p, q); } n++; } } }; walk(O);

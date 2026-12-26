@@ -9,7 +9,7 @@
   "assets": { "directory": "./dist-cf", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
-  "triggers": { "crons": ["*/15 * * * *"] },
+  "triggers": { "crons": [] },
   "alias": { "ws": "./cf/ws-stub.ts" },
   "vars": { "CITY": "victoria", "FRAME_HOURS": "48", "EVENT_DAYS": "7", "FEED_MIRROR": "https://github.com/aarij13406/living-victoria/releases/download/feeds" },
   "observability": { "enabled": true }

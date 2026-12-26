@@ -2,6 +2,8 @@ import { HttpError, type FetchOpts } from './adapter.ts';
 
 /** Deliberately generic: no project, operator or contact. Operators may set their own identity with USER_AGENT. */
 export const userAgent = () => process.env.USER_AGENT || 'open-data-client/1.0';
+/** A page has to ask through its own site; a server asks the feed itself. */
+export const via = { url: (u: string) => u };
 interface Cached { etag?: string; modified?: string; body: Buffer }
 
 /** Conditional-request aware fetcher, one per adapter. */
@@ -15,7 +17,7 @@ export class Http {
     const headers: Record<string, string> = { 'user-agent': userAgent(), accept: '*/*', ...o.headers };
     if (hit?.etag) headers['if-none-match'] = hit.etag;
     if (hit?.modified) headers['if-modified-since'] = hit.modified;
-    const res = await fetch(url, {
+    const res = await fetch(via.url(url), {
       method: o.method ?? (o.body ? 'POST' : 'GET'), body: o.body, headers, redirect: 'follow',
       signal: AbortSignal.any([this.signal, AbortSignal.timeout(o.timeoutMs ?? 20000)]),
     });
@@ -27,7 +29,8 @@ export class Http {
     }
     const max = o.maxBytes ?? 30e6, chunks: Uint8Array[] = []; let n = 0;
     // 204 and 205 carry no body at all; that is an empty answer, not a failure
-    if (res.body) for await (const c of res.body as any) { n += c.length; if (n > max) throw new Error(`response over ${max} bytes from ${new URL(url).host}`); chunks.push(c); }
+    if (res.body && !(Symbol.asyncIterator in res.body)) chunks.push(new Uint8Array(await res.arrayBuffer()));
+    else if (res.body) for await (const c of res.body as any) { n += c.length; if (n > max) throw new Error(`response over ${max} bytes from ${new URL(url).host}`); chunks.push(c); }
     const body = Buffer.concat(chunks);
     this.lastLatency = performance.now() - t0;
     const etag = res.headers.get('etag') ?? undefined, modified = res.headers.get('last-modified') ?? undefined;

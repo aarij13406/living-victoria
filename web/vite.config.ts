@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, ENGINE } from '../shared/city.ts';
@@ -43,10 +43,24 @@ const city: Plugin = {
   closeBundle() { if (existsSync(cityStatic)) cpSync(cityStatic, out, { recursive: true }); },
 };
 
+/** The city's feeds and rules, for the page that has to hold the live city itself (web/src/solo). The city's own come first. */
+const feeds = (): Plugin => ({
+  name: 'feeds',
+  resolveId: (id) => (id === 'virtual:feeds' ? '\0virtual:feeds' : undefined),
+  load(id) {
+    if (id !== '\0virtual:feeds') return;
+    const files = [join(cityDir, 'adapters'), join(repo, 'server/src/adapters')].flatMap((d) => (existsSync(d) ? readdirSync(d, { recursive: true }).map(String).sort().filter((f) => f.endsWith('.ts') && !/(^|[\\/])_|\.test\.ts$/.test(f)).map((f) => join(d, f)) : [])), rules = join(cityDir, 'rules.ts');
+    return `${files.map((f, i) => `import f${i} from ${JSON.stringify(f)};`).join('\n')}\n${existsSync(rules) ? `export { RULES } from ${JSON.stringify(rules)};` : 'export const RULES = [];'}\nconst seen = new Set();\nexport const ADAPTERS = [${files.map((_, i) => `f${i}`).join(', ')}].flat().filter((a) => a && !seen.has(a.id) && seen.add(a.id));`;
+  },
+});
+const node = join(root, 'src/solo/node.ts');
+
 export default defineConfig({
   root,
   publicDir: join(root, 'static'),
   build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
   server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787' } },
-  plugins: [city],
+  resolve: { alias: { 'node:crypto': node, 'node:zlib': node, ws: node } },
+  plugins: [city, feeds()],
+  worker: { format: 'es', plugins: () => [feeds()] },
 });

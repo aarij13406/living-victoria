@@ -14,7 +14,7 @@ export const SETTINGS: Record<Tier, Settings> = {
   low: { dpr: 1.5, maxPx: 2.1e6, minScale: 0.65, ao: false, refl: false, samples: 2, shadow: 2048, city: 0.5, budget: 160e6, drops: 3500, dof: 0.8 },
   mini: { dpr: 1.5, maxPx: 1.5e6, minScale: 0.55, ao: false, refl: false, samples: 0, shadow: 1024, city: 0.36, budget: 80e6, drops: 1800, dof: 0 },
   // no graphics card: the processor draws, so everything that can go, goes
-  lite: { dpr: 1, maxPx: 1.1e6, minScale: 0.6, ao: false, refl: false, samples: 0, shadow: 1024, city: 0.3, budget: 60e6, drops: 500, dof: 0 },
+  lite: { dpr: 1, maxPx: 1.45e6, minScale: 0.6, ao: false, refl: false, samples: 0, shadow: 1024, city: 0.3, budget: 60e6, drops: 500, dof: 0 },
 };
 // the light renderer on real graphics hardware has room for full sharpness and smooth edges
 if (SWIFT && !SOFT) for (const t of ['mini', 'low', 'medium', 'high'] as Tier[]) Object.assign(SETTINGS[t], { ao: false, refl: false, dof: 0 }, t === 'mini' ? { samples: 2, maxPx: 1.8e6 } : t === 'low' ? { samples: 4, maxPx: 2.6e6, city: 0.4 } : { samples: 4, maxPx: 3.7e6, shadow: 2048, city: 0.48 });

@@ -12,8 +12,12 @@ import { CITY } from '../shared/city.ts';
 
 /**
  * The live city: the same feeds, store and rules as server/src/main.ts, held by one Durable Object and streamed to everyone.
- * It is woken every ten seconds by its own alarm, which also gives each round its own allowance of requests and computing.
+ * While someone watches, it is woken every ten seconds by its own alarm, which also gives each round its own allowance of
+ * requests and computing. When nobody does it sleeps, and it never streams for more than AWAKE hours a day: the free plan
+ * counts the time it is awake, and once that is spent nothing here answers, the visitor counts included. A page that gets
+ * no stream holds the live city itself (web/src/solo).
  */
+const AWAKE = 9 * 3600, LINGER = 60e3;
 const BEAT = 10e3, FLUSH = 1500, FRAME = 30e3, MAX = 1500, PER_IP = 8;
 /** the head of a gzip stream; what follows is packed in blocks that stand on their own, so each is made once and sent to all */
 const HEAD = new Uint8Array([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff]);
@@ -25,31 +29,48 @@ export class Hub extends DurableObject<Env> {
   private due = new Map<string, number>(); private busy = new Set<string>(); private seen = new Map<string, string>(); private viewers = new Set<Viewer>(); private snap: { raw: string; gz: Uint8Array } | null = null;
   private at = { flush: 0, clock: 0, frame: 0, events: 0, prune: 0, intel: 0 }; private born = Date.now(); private beatAt = 0; private img = { at: 0, set: new Set<string>() };
 
+  private on = false; private getting: Promise<void> | null = null; private timer: ReturnType<typeof setInterval> | undefined; private wanted = 0; private used = { day: '', s: 0, at: 0, saved: 0 };
+
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => {
-      // read here and not at the top: some feeds make a random salt as they load, which Cloudflare allows only once a request is running
+    super(ctx, env); this.db = new CfDb(ctx.storage.sql); this.tally = new Tally(ctx.storage.sql, CITY.tz);
+    this.names.set = new Set((this.db.kvGet('names') as string[] | undefined) ?? []); const u = this.db.kvGet('awake'); if (u) this.used = { ...u, at: 0, saved: 0 };
+  }
+  /** seconds awake since midnight UTC, when the free allowance starts again */
+  private spent(now = Date.now()) {
+    const day = new Date(now).toISOString().slice(0, 10), U = this.used; if (U.day !== day) this.used = { day, s: 0, at: this.on ? now : 0, saved: 0 }; else if (U.at) { U.s += (now - U.at) / 1000; U.at = this.on ? now : 0; }
+    return this.used.s;
+  }
+  private load() {
+    // the feeds are read here and not at the top: some make a random salt as they load, which Cloudflare allows only once a request is running
+    return (this.getting ??= (async () => {
       const [{ ADAPTERS, REGISTRY, RULES }, { Store }, { Runner }, { Intelligence }] = await Promise.all([import('./feeds.gen.ts'), import('../server/src/core/store.ts'), import('../server/src/core/runtime.ts'), import('../server/src/intel/engine.ts')]);
-      const db = (this.db = new CfDb(ctx.storage.sql)); this.tally = new Tally(ctx.storage.sql, CITY.tz); this.store = new Store(); this.registry = REGISTRY; this.intel = new Intelligence(this.store, db as any, RULES);
+      const db = this.db; this.store = new Store(); this.registry = REGISTRY; this.intel = new Intelligence(this.store, db as any, RULES);
       this.store.onDelta((d) => { this.snap = null; if (this.viewers.size) this.send(`event: d\ndata: ${JSON.stringify(d)}\n\n`); });
       const off = process.env.DISABLE_ADAPTERS ? new RegExp(process.env.DISABLE_ADAPTERS.split(',').join('|')) : null;
       ADAPTERS.filter((a) => !off?.test(a.id)).forEach((a, i) => { const r = new Runner(a, this.store, db as any, process.env, (_f, ms) => { this.due.set(a.id, Date.now() + ms); return 0 as any; }); this.runners.push(r); r.start(i * 150); });
-      setInterval(() => this.pulse(), FLUSH);
-      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + 200);
-    });
+    })().catch((e) => { this.getting = null; throw e; }));
+  }
+  /** false when today's hours are used up */
+  private async wake() {
+    this.wanted = Date.now(); if (this.spent() > AWAKE) return false; await this.load(); if (this.on) return true;
+    this.on = true; this.used.at = this.born = this.beatAt = Date.now(); this.timer = setInterval(() => this.pulse(), FLUSH); await this.ctx.storage.setAlarm(Date.now() + 100); return true;
+  }
+  private async rest() {
+    this.spent(); this.on = false; this.used.at = 0; clearInterval(this.timer); for (const v of this.viewers) try { v.c.close(); } catch { /* gone already */ } this.viewers.clear(); await this.ctx.storage.deleteAlarm();
+    this.safe('rest', () => { this.db.kvSet('awake', { day: this.used.day, s: this.used.s }); this.db.save(true); this.tally.save(true); });
   }
 
   /** the city's heartbeat: ask each feed whose time has come */
   async alarm() {
+    if (!this.on) { this.safe('tally', () => this.tally.save(true)); return; } this.safe('tally', () => this.tally.save()); const spent = this.spent(); if (spent > AWAKE || (!this.viewers.size && Date.now() - this.wanted > LINGER)) return this.rest();
     await this.ctx.storage.setAlarm(Date.now() + BEAT); this.beatAt = Date.now(); const now = this.beatAt;
     for (const r of this.runners) {
       const id = r.adapter.id; if (this.busy.has(id) || r.health.state === 'dormant' || (this.due.get(id) ?? Infinity) > now + BEAT / 2) continue;
       this.due.delete(id); this.busy.add(id); void r.tick().catch((e) => console.error(id, String(e))).finally(() => this.busy.delete(id));
     }
-    this.safe('tally', () => this.tally.save());
     this.safe('keep', () => {
       if (now - this.at.frame > FRAME - 2000 && now - this.born > 20e3) { this.at.frame = now; this.db.writeFrame(this.store); }
-      if (now - this.at.events > 60e3) { this.at.events = now; this.db.writeEvents(this.store, this.seen); this.db.save(); for (const r of this.runners) r.checkStale(); }
+      if (now - this.at.events > 60e3) { this.at.events = now; this.db.writeEvents(this.store, this.seen); this.db.kvSet('awake', { day: this.used.day, s: this.used.s }); this.db.kvSet('names', [...this.store.entities.values()].filter((e) => e.props.layer).map((e) => e.label)); this.db.save(); for (const r of this.runners) r.checkStale(); }
       if (now - this.at.prune > 6 * 3600e3) { this.at.prune = now; this.db.prune(+(process.env.FRAME_HOURS ?? 48), +(process.env.EVENT_DAYS ?? 7)); }
     });
   }
@@ -78,17 +99,18 @@ export class Hub extends DurableObject<Env> {
   private json(o: unknown, status = 200, cache = 'no-store', h: Record<string, string> = {}) { return new Response(typeof o === 'string' ? o : JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-content-type-options': 'nosniff', ...h } }); }
 
   async fetch(req: Request): Promise<Response> {
+    const u = new URL(req.url), q = u.searchParams, num = (k: string, d: number) => { const v = q.get(k), n = Number(v); return v && Number.isFinite(n) ? n : d; }, db = this.db;
+    const resting = () => this.json({ error: 'resting' }, 503, 'no-store', { 'retry-after': '600' });
     // should the heartbeat ever stop, the next visitor starts it again
-    if (Date.now() - this.beatAt > 6 * BEAT && Date.now() - this.born > 6 * BEAT) await this.ctx.storage.setAlarm(Date.now());
-    const u = new URL(req.url), q = u.searchParams, num = (k: string, d: number) => { const v = q.get(k), n = Number(v); return v && Number.isFinite(n) ? n : d; }, store = this.store, db = this.db;
+    if (this.on && Date.now() - this.beatAt > 6 * BEAT) { this.beatAt = Date.now(); await this.ctx.storage.setAlarm(Date.now()); }
     switch (u.pathname) {
-      case '/api/stream': return this.stream(req);
-      case '/api/tally': { if (req.method !== 'POST') return this.json({ error: 'post only' }, 405); const o = req.headers.get('origin'); if (o && new URL(o).host !== u.host) return this.json({ error: 'not from here' }, 403); if (Number(req.headers.get('content-length') ?? 0) > 4000) return this.json({ error: 'too long' }, 413); if (Date.now() - this.names.at > 60e3) this.names = { at: Date.now(), set: new Set([...store.entities.values()].filter((e) => e.props.layer).map((e) => e.label)) }; return this.tally.take(await req.text(), req.headers.get('cf-connecting-ip') ?? '?', (n) => this.names.set.has(n)) ? new Response(null, { status: 204 }) : this.json({ error: 'no' }, 429); }
+      case '/api/stream': return (await this.wake()) ? this.stream(req) : resting();
+      case '/api/tally': { if (req.method !== 'POST') return this.json({ error: 'post only' }, 405); const o = req.headers.get('origin'); if (o && new URL(o).host !== u.host) return this.json({ error: 'not from here' }, 403); if (Number(req.headers.get('content-length') ?? 0) > 4000) return this.json({ error: 'too long' }, 413); if (this.on && Date.now() - this.names.at > 60e3) this.names = { at: Date.now(), set: new Set([...this.store.entities.values()].filter((e) => e.props.layer).map((e) => e.label)) }; const took = this.tally.take(await req.text(), req.headers.get('cf-connecting-ip') ?? '?', (n) => this.names.set.has(n)); /* asleep, it writes the counts down itself a little later, in one go */ if (took && !this.on && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 5000); return took ? new Response(null, { status: 204 }) : this.json({ error: 'no' }, 429); }
       case '/api/stats': return this.json({ today: this.tally.day(), live: this.viewers.size, days: this.tally.read() });
-      case '/api/snapshot': return this.json(this.snapshot().raw);
-      case '/api/health': { const up = this.runners.filter((r) => r.health.state === 'ok').length; return this.json({ ok: up > 0, sources: { ok: up, total: this.runners.length }, entities: store.entities.size, events: store.events.size, viewers: this.viewers.size, uptimeS: Math.round((Date.now() - this.born) / 1000), rowsWritten: db.written, trouble: this.runners.filter((r) => r.health.error).map((r) => `${r.adapter.id}: ${r.health.error}`.slice(0, 160)) }); }
-      case '/api/sources': { const past = new Map(db.health().map((h) => [h.id, h])); return this.json(this.registry.map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; }), 200, 'public, max-age=30'); }
-      case '/api/near': {
+      case '/api/snapshot': if (!(await this.wake())) return resting(); return this.json(this.snapshot().raw);
+      case '/api/health': { const hours = +(this.spent() / 3600).toFixed(2); if (!this.on) return this.json({ ok: true, asleep: true, awakeHours: hours, ofHours: AWAKE / 3600 }); const store = this.store, up = this.runners.filter((r) => r.health.state === 'ok').length; return this.json({ ok: up > 0, awakeHours: hours, ofHours: AWAKE / 3600, sources: { ok: up, total: this.runners.length }, entities: store.entities.size, events: store.events.size, viewers: this.viewers.size, uptimeS: Math.round((Date.now() - this.born) / 1000), rowsWritten: db.written, trouble: this.runners.filter((r) => r.health.error).map((r) => `${r.adapter.id}: ${r.health.error}`.slice(0, 160)) }); }
+      case '/api/sources': { await this.load(); const store = this.store, past = new Map(db.health().map((h) => [h.id, h])); return this.json(this.registry.map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; }), 200, 'public, max-age=30'); }
+      case '/api/near': { if (!this.on) return resting(); const store = this.store;
         const lat = num('lat', NaN), lon = num('lon', NaN), r = Math.min(num('r', 800), 5000); if (!Number.isFinite(lat) || !Number.isFinite(lon)) return this.json({ error: 'lat, lon required' }, 400);
         return this.json({ entities: store.entityIndex.near(lat, lon, r).slice(0, 60).map((x) => ({ ...x.v, d: Math.round(x.d) })), events: store.eventIndex.near(lat, lon, r).slice(0, 60).map((x) => ({ ...x.v, d: Math.round(x.d) })) });
       }
@@ -102,6 +124,7 @@ export class Hub extends DurableObject<Env> {
   }
   /** camera pictures: only those the live city itself points to */
   private async image(url: string) {
+    if (!this.on) return this.json({ error: 'resting' }, 503);
     if (Date.now() - this.img.at > 15e3) { this.img = { at: Date.now(), set: new Set() }; for (const e of this.store.entities.values()) { if (typeof e.props.image === 'string') this.img.set.add(e.props.image); for (const v of (e.props.views as { image?: string }[] | undefined) ?? []) if (v.image) this.img.set.add(v.image); } }
     if (!url.startsWith('https://') || !this.img.set.has(url)) return this.json({ error: 'not allowed' }, 403);
     try {

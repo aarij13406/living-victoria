@@ -9,13 +9,26 @@ export class Live {
   onEntity: ((e: Entity, fresh: boolean) => void)[] = []; onDrop: ((id: string) => void)[] = []; onStatic: Fn[] = []; onEvents: ((added: CityEvent[], snapshot: boolean) => void)[] = []; onEnv: ((k: string) => void)[] = []; onObs: Fn[] = []; onState: Fn[] = []; onReset: Fn[] = [];
   now() { return Date.now() + this.skew; }
   get<T = any>(k: string): T | undefined { return this.env.get(k)?.value as T; }
+  /** the page's own copy of the live city, when the server cannot give one */ private solo: Worker | null = null; private tries = 0;
+  get alone() { return !!this.solo; }
+  private goSolo() {
+    if (this.solo || typeof Worker === 'undefined') return; const w = (this.solo = new Worker(new URL('../solo/worker.ts', import.meta.url), { type: 'module' })), tell = () => w.postMessage({ awake: document.visibilityState === 'visible' });
+    w.onmessage = (m) => { if (this.solo !== w) return; const { s, d, t } = m.data; this.lastMsg = Date.now(); if (s) { this.snapshot(s); this.state(true); } else if (d) this.delta(d, false); else if (t) this.clock(t); };
+    document.addEventListener('visibilitychange', tell); w.onerror = () => { w.terminate(); if (this.solo === w) this.solo = null; };
+  }
+  /** what stands near a point, for a page that is on its own */
+  near(lat: number, lon: number, r: number) {
+    const k = 111195, c = Math.cos((lat * Math.PI) / 180), of = <T extends { lat?: number; lon?: number }>(l: Iterable<T>) => [...l].filter((x) => x.lat != null && x.lon != null).map((x) => ({ ...x, d: Math.round(Math.hypot((x.lat! - lat) * k, (x.lon! - lon) * k * c)) })).filter((x) => x.d <= r).sort((a, b) => a.d - b.d).slice(0, 60);
+    return { entities: of(this.entities.values()), events: of(this.events.values()) };
+  }
+  private endSolo() { this.solo?.terminate(); this.solo = null; }
   start() {
-    this.es?.close(); const es = (this.es = new EventSource('/api/stream')); this.lastMsg = Date.now();
-    es.addEventListener('s', (m) => { this.wait = 1000; this.snapshot(JSON.parse((m as MessageEvent).data)); this.state(true); });
+    this.es?.close(); this.tries++; if (!this.solo && this.tries === 1) setTimeout(() => { if (!this.connected) this.goSolo(); }, 5000); const es = (this.es = new EventSource('/api/stream')); this.lastMsg = Date.now();
+    es.addEventListener('s', (m) => { this.wait = 1000; this.endSolo(); this.snapshot(JSON.parse((m as MessageEvent).data)); this.state(true); });
     es.addEventListener('d', (m) => { this.lastMsg = Date.now(); this.delta(JSON.parse((m as MessageEvent).data), false); });
     es.addEventListener('t', (m) => { this.lastMsg = Date.now(); this.clock(+(m as MessageEvent).data); });
-    es.onerror = () => { this.state(false); es.close(); if (this.es !== es) return; this.es = null; setTimeout(() => this.start(), this.wait * (0.8 + Math.random() * 0.4)); this.wait = Math.min(30000, this.wait * 1.8); };
-    if (!this.dog) this.dog = setInterval(() => { if (this.es && Date.now() - this.lastMsg > 45000) { this.state(false); this.es.close(); this.start(); } }, 10000);
+    es.onerror = () => { const had = this.connected && !this.solo; if (!this.solo) this.state(false); es.close(); if (this.es !== es) return; this.es = null; /* a dropped line is tried again at once; a server that does not answer is left alone for a while */ if (!had) this.goSolo(); const ms = had ? this.wait : Math.max(this.wait, this.solo ? 240e3 : 1000); setTimeout(() => this.start(), ms * (0.8 + Math.random() * 0.4)); this.wait = Math.min(30000, this.wait * 1.8); };
+    if (!this.dog) this.dog = setInterval(() => { if (this.es && !this.solo && Date.now() - this.lastMsg > 45000) { this.state(false); this.es.close(); this.start(); } }, 10000);
   }
   private dog: any = 0;
   private state(c: boolean) { if (c !== this.connected) { this.connected = c; this.onState.forEach((f) => f()); } }
