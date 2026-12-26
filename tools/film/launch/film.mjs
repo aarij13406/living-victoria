@@ -13,7 +13,7 @@ const S = {
   plane: { len: 4.4, cap: ['Fly a seaplane yourself', 'Find all 111 places from the air'], set: () => { X.close(); lb.fly(); }, warm: 3, f: (t) => { S_fly(); } },
   cockpit: { len: 3.4, cap: ['From the cockpit, too', ''], set: () => { X.close(); lb.fly(); lb.opening.roam.toggle(true); }, warm: 11, f: (t) => { S_fly(); } },
   walk: { len: 3.6, cap: ['Walk the streets', ''], set: () => { X.close(); lb.opening.roam.walk(-226, 800, 0); }, f: (t) => { const r = lb.opening.roam; r.keys.add('w'); r.keys.add('shift'); r.pitch = 2; } },
-  more: { len: 3.8, cap: ['Road cameras and wildlife', 'Pictures and sightings from today'], set: () => { X.close(); X.see('camera', 'Hwy|Highway 17 .Pat.*Ravine|Cloverdale'); }, f: (t) => { if (t > 1.9 && !X.two) { X.two = 1; X.see('wildlife', 'Harbor Seal|River Otter'); } const b = X.at; lb.e.rig.snap({ x: b.x, z: b.z, dist: 760 - t * 25, tilt: 28, az: 30 + t * 6 }); } },
+  more: { len: 3.8, cap: ['Road cameras and wildlife', 'Latest road pictures and recent sightings'], set: () => { X.close(); X.see('camera', 'Hwy|Highway 17 .Pat.*Ravine|Cloverdale'); }, f: (t) => { if (t > 1.9 && !X.two) { X.two = 1; X.see('wildlife', 'Harbor Seal|River Otter'); } const b = X.at; lb.e.rig.snap({ x: b.x, z: b.z, dist: 760 - t * 25, tilt: 28, az: 30 + t * 6 }); } },
   end: { len: 4.2, cap: null, set: () => { X.close(); document.body.classList.add('fin'); }, f: (t) => { lb.e.rig.snap({ x: -290, z: 700, dist: 2100 + t * 90, tilt: 22, az: 40 + t * 3 }); } },
 };
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--font-render-hinting=none', '--disable-lcd-text'] });
