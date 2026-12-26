@@ -19,7 +19,7 @@ import { Show, type Stage } from './show.ts';
 /** The opening, the names and the seaplane, in the full 3D city. */
 export function stage3d(en: Engine, live: Live, fleet: Fleet, world: World, app: App) {
   const ui = document.getElementById('ui')!, canvas = en.canvas, wide = !isPhone(), v = new THREE.Vector3(), touch: (() => void)[] = []; let flight: Flight | null = null, tick: (() => void) | null = null;
-  const roam = new Roam(en, live, fleet, app); roam.builders = () => show.targets().map((t) => ({ ...t }));
+  const roam = new Roam(en, live, fleet, app); roam.builders = () => (show ? show.targets() : []);
   const xz = (e: Entity): [number, number] => { const t = fleet.tracks.get(e.id); return t ? [t.x, t.z] : [toX(e.lon), toZ(e.lat)]; };
   const px = (x: number, y: number, z: number): [number, number] | null => { v.set(x, y, z).project(en.rig.cam); return v.z > 1 ? null : [((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight]; };
 
