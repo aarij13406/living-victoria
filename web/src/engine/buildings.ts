@@ -3,19 +3,19 @@ import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 import { SWIFT, SWIFT_COMMON } from './swift.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
+attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying vec3 vD; varying float vH; varying vec4 vA; varying vec2 vL;
 // yr4 holds the year a building was built, low byte then high; a tile without it reads as zero, which always shows
-void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vA=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
+void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vD=vW-cameraPosition; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vA=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
   if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }`;
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying vec3 vD; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
-  vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
+  vec3 N=normalize(cross(dFdx(vD),dFdy(vD))); vec3 V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
   int st=int(vA.x+.5); float r=floor(vA.y+.5)/255., H=floor(vA.z+.5); int tint=int(vA.w+.5); float r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); float px=max(length(dFdx(vP)),length(dFdy(vP)));
   vec3 wall,roof; float fh=3.3, ww=2.6, wf=.46, wfh=.5; float glass=0.;
   if(st==0){ wall=pick(vec3(.72,.69,.60),vec3(.62,.64,.60),vec3(.76,.72,.65),vec3(.50,.55,.57),r); wall=mix(wall,pick(vec3(.62,.47,.36),vec3(.66,.60,.42),vec3(.44,.50,.43),vec3(.80,.79,.75),r2),step(.55,r3)); roof=pick(vec3(.30,.28,.27),vec3(.37,.33,.30),vec3(.34,.35,.36),vec3(.42,.34,.29),r2); fh=2.9; ww=2.9; wf=.3; wfh=.42; }
@@ -83,9 +83,9 @@ void main(){
 
 /** Without a graphics card: colours are picked once per corner, windows are one pattern, light is one shadow sample. */
 const VERT_S = SWIFT_COMMON + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4;
+attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying vec3 vD; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
-void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vec4 A=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
+void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vD=vW-cameraPosition; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vec4 A=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
   if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.);
   int st=int(A.x+.5), tint=int(A.w+.5); float r=A.y/255., H=A.z, r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); vec3 wall,roof; float fh=3.3, ww=2.6, wf=.46, wfh=.5, glass=0.;
   if(st==0){ wall=pick(vec3(.72,.69,.60),vec3(.62,.64,.60),vec3(.76,.72,.65),vec3(.50,.55,.57),r); wall=mix(wall,pick(vec3(.62,.47,.36),vec3(.66,.60,.42),vec3(.44,.50,.43),vec3(.80,.79,.75),r2),step(.55,r3)); roof=pick(vec3(.30,.28,.27),vec3(.37,.33,.30),vec3(.34,.35,.36),vec3(.42,.34,.29),r2); fh=2.9; ww=2.9; wf=.3; wfh=.42; }
@@ -103,13 +103,13 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
   if(tint==1&&H>40.&&vH>H*.72){ wall=roof=vec3(.93,.66,.17); wf=0.; } if(tint==3&&vH>H*.6){ wall=roof=vec3(.88,.87,.83); wf=0.; } if(tint==7&&vH>H*.55) roof=wall=mix(wall,vec3(.30,.46,.39),.8); if(tint==5) wall=mix(wall,vec3(.09,.23,.16),.85);
   wall*=.92+.18*r3; roof*=.9+.2*r3; vWall=wall; vRoof=roof; vS=vec4(ww,fh,wf*.5,wfh*.5); vR4=vec4(r,H,glass,(H>42.||st==5||st==4||st==7||st==6)?1.:0.); if(st==8) vR4.w=2.; }`;
 const FRAG_S = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying vec3 vD; varying float vH; varying vec2 vL; varying vec3 vWall,vRoof; varying vec4 vS; varying vec4 vR4; uniform float uMode,uMaskLo;
 void main(){
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
-  vec3 dx=dFdx(vP), dy=dFdy(vP), N=normalize(cross(dx,dy)); vec3 E=cameraPosition-vW; if(dot(N,E)<0.) N=-N; vec3 alb, emit=vec3(0.); float ao=1.;
+  vec3 dx=dFdx(vD), dy=dFdy(vD), N=normalize(cross(dx,dy)); vec3 E=cameraPosition-vW; if(dot(N,E)<0.) N=-N; vec3 alb, emit=vec3(0.); float ao=1.;
   if(N.y>.32) alb=vRoof*(.95+.1*noise(vP.xz*.07+vR4.x));
   else { alb=vWall; ao=.6+.4*min(1.,(vH+1.)*.12);
-    if(vS.z>.01&&vH>0.&&vH<vR4.y-.4){ float px=max(abs(dx.x)+abs(dx.z)+abs(dx.y),abs(dy.x)+abs(dy.z)+abs(dy.y)); vec2 t=normalize(vec2(-N.z,N.x)); t=floor(t*64.+.5)/64.; vec2 q=vec2(dot(vP.xz,t),vH)/vS.xy, ce=floor(q), f=abs(q-ce-.5), aa=vec2(px)/vS.xy; float lod=clamp(1.5-max(aa.x,aa.y)*1.6,0.,1.);
+    if(vS.z>.01&&vH>0.&&vH<vR4.y-.4){ float px=max(abs(dx.x)+abs(dx.z)+abs(dx.y),abs(dy.x)+abs(dy.z)+abs(dy.y)); vec2 t=normalize(vec2(-N.z,N.x)); vec2 q=vec2(dot(vP.xz,t),vH)/vS.xy, ce=floor(q), f=abs(q-ce-.5), aa=vec2(px)/vS.xy; float lod=clamp(1.5-max(aa.x,aa.y)*1.6,0.,1.);
       vec2 e=clamp((vS.zw-f)/max(aa,.02)+.5,0.,1.); float win=mix(vS.z*vS.w*3.4,e.x*e.y,lod); vec3 gl=mix(vec3(.15,.18,.21),uSkyCol*.55,.35+.4*vR4.z);
       alb=mix(alb,gl,win*.86); if(px<.25){ float sill=step(f.x,vS.z+.03)*step(-(q.y-ce.y-.5),vS.w+.09)*step(vS.w,-(q.y-ce.y-.5)); alb*=1.+.22*sill; }
       if(uLamps>.02){ float id=h21(ce+floor(vR4.x*255.+.5)*1.7), on=mix(.22,step(id,vR4.w>.5?.24:.34),lod); emit=mix(vec3(1.,.62,.30),vec3(1.,.86,.66),fract(id*7.3))*on*win*uLamps*(.5+.8*fract(id*31.)); } }

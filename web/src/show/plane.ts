@@ -21,21 +21,21 @@ export function pose(hd: number, bank: number, pitch: number, k: number) {
 export interface Target { id: string; name: string; sub: string; x: number; z: number }
 /** Flying: hold left or right to turn, or press where to go. Every place flown over is found. */
 export class Flight {
-  hd = 60; bank = 0; pitch = 0; found = new Set<string>(); private turn = 0; private keys = new Set<string>(); private aim: number | null = null; private off: (() => void)[] = []; t = 0; fast = 0;
+  hd = 60; bank = 0; pitch = 0; found = new Set<string>(); private turn = 0; private keys = new Set<string>(); private aim: number | null = null; private aimY = 0; private off: (() => void)[] = []; t = 0; fast = 0; /** in the 3D city it also climbs and dives: -1 to 1 */ free = false; climb = 0;
   constructor(public x: number, public z: number, public speed: number, private reach: number, public targets: Target[], private onFind: (t: Target) => void) {}
   attach(el: HTMLElement) {
-    const on = (o: EventTarget, k: string, f: (e: any) => void) => { o.addEventListener(k, f, true); this.off.push(() => o.removeEventListener(k, f, true)); }, K = /^(arrow(left|right|up|down)|[adws ])$/;
+    const on = (o: EventTarget, k: string, f: (e: any) => void) => { o.addEventListener(k, f, true); this.off.push(() => o.removeEventListener(k, f, true)); }, K = /^(arrow(left|right|up|down)|[adws ]|shift)$/;
     on(window, 'keydown', (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (K.test(k)) { e.preventDefault(); e.stopPropagation(); this.keys.add(k); } }); on(window, 'keyup', (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase())); on(window, 'blur', () => this.keys.clear());
-    const set = (e: PointerEvent) => { const r = el.getBoundingClientRect(); this.aim = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); }; let down = false;
-    on(el, 'pointerdown', (e: PointerEvent) => { down = true; set(e); e.stopPropagation(); }); on(el, 'pointermove', (e: PointerEvent) => { if (down) { set(e); e.stopPropagation(); } }); const up = () => { down = false; this.aim = null; }; on(window, 'pointerup', up); on(window, 'pointercancel', up); on(el, 'wheel', (e: WheelEvent) => { e.preventDefault(); e.stopPropagation(); });
+    const set = (e: PointerEvent) => { const r = el.getBoundingClientRect(); this.aim = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); const v = (0.5 - (e.clientY - r.top) / r.height) * 2.6; this.aimY = Math.abs(v) < 0.25 ? 0 : Math.max(-1, Math.min(1, v)); }; let down = false;
+    on(el, 'pointerdown', (e: PointerEvent) => { down = true; set(e); e.stopPropagation(); }); on(el, 'pointermove', (e: PointerEvent) => { if (down) { set(e); e.stopPropagation(); } }); const up = () => { down = false; this.aim = null; this.aimY = 0; }; on(window, 'pointerup', up); on(window, 'pointercancel', up); on(el, 'wheel', (e: WheelEvent) => { e.preventDefault(); e.stopPropagation(); });
   }
   detach() { for (const f of this.off) f(); this.off = []; }
   /** the nearest place not yet found */
   next(): { t: Target; d: number; brg: number } | null { let b: Target | null = null, bd = Infinity; for (const t of this.targets) { if (this.found.has(t.id)) continue; const d = Math.hypot(t.x - this.x, t.z - this.z); if (d < bd) { bd = d; b = t; } } return b && { t: b, d: bd, brg: (Math.atan2(b.x - this.x, -(b.z - this.z)) * 180) / Math.PI }; }
   step(dt: number, inside: (x: number, z: number) => boolean) {
-    const K = (...k: string[]) => k.some((x) => this.keys.has(x)), want = this.aim ?? (K('arrowright', 'd') ? 1 : 0) - (K('arrowleft', 'a') ? 1 : 0); this.t += dt; this.turn += (want - this.turn) * (1 - Math.exp(-dt * 4)); this.fast += ((K('arrowup', 'w', ' ') ? 1 : K('arrowdown', 's') ? -0.45 : 0) - this.fast) * (1 - Math.exp(-dt * 2.5));
+    const K = (...k: string[]) => k.some((x) => this.keys.has(x)), want = this.aim ?? (K('arrowright', 'd') ? 1 : 0) - (K('arrowleft', 'a') ? 1 : 0); this.t += dt; this.turn += (want - this.turn) * (1 - Math.exp(-dt * 4)); const up = (K('arrowup', 'w') ? 1 : 0) - (K('arrowdown', 's') ? 1 : 0); this.climb += ((this.free ? up || this.aimY : 0) - this.climb) * (1 - Math.exp(-dt * 2.2)); this.fast += (((this.free ? K(' ', 'shift') : K('arrowup', 'w', ' ')) ? 1 : !this.free && K('arrowdown', 's') ? -0.45 : 0) - this.fast) * (1 - Math.exp(-dt * 2.5));
     if (!inside(this.x, this.z)) { const back = ((((Math.atan2(-this.x, this.z) * 180) / Math.PI - this.hd) % 360) + 540) % 360 - 180; this.turn = Math.max(-1, Math.min(1, back / 30)); }
-    this.hd = (this.hd + this.turn * 74 * dt + 360) % 360; this.bank = this.turn * 34 + Math.sin(this.t * 1.1) * 1.5; this.pitch = this.fast * -5 + Math.sin(this.t * 0.8) * 1.2; const v = this.speed * (1 + this.fast * 0.75) * dt, a = (this.hd * Math.PI) / 180; this.x += Math.sin(a) * v; this.z -= Math.cos(a) * v;
+    this.hd = (this.hd + this.turn * 74 * dt + 360) % 360; this.bank = this.turn * 34 + Math.sin(this.t * 1.1) * 1.5; this.pitch = (this.free ? this.climb * 15 : this.fast * -5) + Math.sin(this.t * 0.8) * 1.2; const v = this.speed * (1 + this.fast * 0.75) * dt, a = (this.hd * Math.PI) / 180; this.x += Math.sin(a) * v; this.z -= Math.cos(a) * v;
     for (const t of this.targets) if (!this.found.has(t.id) && Math.hypot(t.x - this.x, t.z - this.z) < this.reach) { this.found.add(t.id); this.onFind(t); }
   }
 }

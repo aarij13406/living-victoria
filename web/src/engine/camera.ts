@@ -53,12 +53,16 @@ export class CameraRig {
   }
   startFollow(fn: () => THREE.Vector3 | null) { this.follow = fn; this.fly = null; this.followBlend = 0; }
   snap(p: Partial<Pose>) { Object.assign(this.pose, p); Object.assign(this.goal, p); this.fly = null; }
+  /** back to the long lens after a camera of someone else's */
+  release(p: Partial<Pose>, T = 1.6) { const c = this.cam; this.own = null; c.fov = 20; const k = Math.max(260, c.position.y * 1.2); this.focusY = Math.max(0, this.h(this.pose.x, this.pose.z)); Object.assign(this.pose, { dist: k * 2.2, tilt: 24 }); this.goal = { ...this.pose }; this.flyTo(p, T); }
   private place() {
     const p = this.pose, t = (p.tilt * Math.PI) / 180, a = (p.az * Math.PI) / 180; this.focus.set(p.x, this.focusY, p.z);
     this.cam.position.set(p.x - Math.sin(a) * Math.cos(t) * p.dist, this.focusY + Math.sin(t) * p.dist, p.z + Math.cos(a) * Math.cos(t) * p.dist); this.cam.up.set(0, 1, 0);
     this.cam.lookAt(this.focus); this.cam.near = Math.max(8, p.dist * 0.12); this.cam.far = Math.max(16000, p.dist * (p.tilt < 25 ? 9 : 5) + 12000); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
   }
+  /** a camera of someone else's: walking, riding, flying. It sets the lens and place itself. */ own: ((dt: number) => void) | null = null; /** where it stands */ at = new THREE.Vector3();
   update(dt: number) {
+    if (this.own) { this.own(dt); return; }
     const g = this.goal, p = this.pose;
     if (this.keys.size) {
       const K = (k: string) => this.keys.has(k), s = g.dist * 0.42 * dt, a = (g.az * Math.PI) / 180, fw = (K('arrowup') || K('w') ? 1 : 0) - (K('arrowdown') || K('s') ? 1 : 0), rt = (K('arrowright') || K('d') ? 1 : 0) - (K('arrowleft') || K('a') ? 1 : 0);

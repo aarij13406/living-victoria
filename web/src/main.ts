@@ -72,7 +72,7 @@ live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push
 fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
 // a first look in daylight: after dark the city opens in its afternoon light, and the bar at the foot brings the night back
 { const t = hourIn(Date.now()); if (!hash && (t < 8 || t > 16)) clock.setLight(14.6); }
-const opening = stage3d(en, live, fleet, world, app);
+const opening = stage3d(en, live, fleet, world, app); app.onRide = (id, first) => { app.select(null); opening.roam.ride(id, first); }; app.onWalk = (x, z) => { app.select(null); opening.roam.walk(x, z); };
 live.start(); void fleet.load().catch(() => {});
 
 // -------------------------------------------------------------- the world follows the data
@@ -94,7 +94,7 @@ function noCard() { if (sess('nocard')) return; const c = h('section', { class: 
 function openUp(flySeconds: number) {
   boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
-  setTimeout(() => { if (en.soft2d) noCard(); if (!app.ambient) opening.open(); }, hash ? 900 : 1500);
+  setTimeout(() => { if (en.soft2d) noCard(); if (app.ambient) return; const show = opening.open(), go = new URLSearchParams(location.search).get('go'); if (go) { show.dismiss(); let n = 0; const w = setInterval(() => { const [k, id] = go.split(/:(.*)/); if (++n > 40) { clearInterval(w); return; } if (k === 'ride' && !fleet.tracks.has(id)) { if (n > 16) { const b = opening.roam.list('bus')[0]; if (b) { opening.roam.ride(b.e.id); clearInterval(w); } } return; } if (k === 'watch' && !fleet.tracks.size) return; clearInterval(w); if (k === 'ride') opening.roam.ride(id); else if (k === 'walk') opening.roam.walk(-226, 800, 0); else if (k === 'free') opening.roam.free(); else if (k === 'watch') opening.director.start(); else if (k === 'fly') opening.fly(); }, 250); } }, hash ? 900 : 1500);
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 
