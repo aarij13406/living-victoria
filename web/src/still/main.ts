@@ -1,3 +1,4 @@
+import { count } from '../show/count.ts';
 import '../style.css';
 import './still.css';
 import { CITY, ENGINE } from '../../../shared/city.ts';
@@ -53,7 +54,7 @@ export async function start(meta: StillMeta) {
   // ------------------------------------------------------------ selecting and going there
   const spot = (s: Sel | null): [number, number] | null => { if (!s) return null; if (s.t === 'place') return [s.x, s.z]; if (s.t === 'entity') { const t = tracks.get(s.id); if (t) return [t.x, t.z]; const e = live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } const e = live.events.get(s.id); return e?.lat != null ? [toX(e.lon!), toZ(e.lat)] : null; };
   const goThere = () => { const p = spot(sel); if (!p) return; if (lens) { const [x, y] = at(...p); if (x > 40 && y > 90 && x < v.W - 40 && y < v.H - 60) { born = performance.now(); return; } lens.close(); } const m = wide ? 0.42 : 0.55, q = v.uv(p[0], p[1], height(...p)); if (!wide) q[1] -= innerHeight * 0.2 * m; const near = Math.hypot(q[0] - v.u, q[1] - v.v) < 60 && v.m < 0.6; v.goTo(q, near ? 0.8 : m); born = performance.now(); };
-  let born = 0; const pick = (s: Sel | null, fly = false) => {
+  let born = 0; const pick = (s: Sel | null, fly = false, quiet = false) => { if (s?.t === 'entity' && !quiet) { const e = live.entities.get(s.id); if (e?.props.layer) count('open', e.label); }
     sel = s; follow = null; stale = true; born = performance.now(); if (!s) { panel.hidden = true; here.hidden = true; return; } const e = s.t === 'entity' ? live.entities.get(s.id) : null, ev = s.t === 'event' ? live.events.get(s.id) : null, name = e?.label ?? ev?.title ?? (s.t === 'place' ? s.name : '');
     here.querySelector('span')!.textContent = e?.kind === 'bus' && /^\d+[A-Z]?$/.test(name) ? `Route ${name}` : name; here.style.setProperty('--c', (e ? layerOfEntity(e) : ev ? layerOfEvent(ev) : null)?.color ?? '#e9c98c'); if (fly && spot(s)) goThere(); card();
   };
@@ -146,7 +147,7 @@ export async function start(meta: StillMeta) {
   /** the full 3D city, drawn as lightly as this computer needs, straight into what was asked for */
   const solid = (go: string) => { location.href = '/?view=3d&go=' + go; };
   const stageOf = (): Stage => ({ live, xz: (e) => { const t = tracks.get(e.id); return t ? [t.x, t.z] : [toX(e.lon), toZ(e.lat)]; }, go: (id) => pick({ t: 'entity', id }, true), ride: (id) => { if (live.entities.get(id)?.kind === 'bus') { solid('ride:' + encodeURIComponent(id)); return; } if (lens) lens.close(); pick({ t: 'entity', id }); const t = tracks.get(id); if (!t) return; v.goTo(v.uv(t.x, t.z, height(t.x, t.z)), wide ? 0.5 : 0.62); setTimeout(() => { if (sel?.t === 'entity' && sel.id === id) { follow = id; card(); } }, 1500); },
-    spot: (id) => { if (!id) { if (panel.hidden) pick(null); return; } if (!panel.hidden) return; pick({ t: 'entity', id }); panel.hidden = true; }, onScreen: (id) => { const e = live.entities.get(id); if (!e) return false; const t = tracks.get(id), [x, y] = t ? at(t.x, t.z) : at(toX(e.lon), toZ(e.lat)); return x > (wide ? 520 : 40) && x < v.W - 120 && y > 120 && y < (wide ? v.H - 130 : v.H * 0.42); },
+    spot: (id) => { if (!id) { if (panel.hidden) pick(null); return; } if (!panel.hidden) return; pick({ t: 'entity', id }, false, true); panel.hidden = true; }, onScreen: (id) => { const e = live.entities.get(id); if (!e) return false; const t = tracks.get(id), [x, y] = t ? at(t.x, t.z) : at(toX(e.lon), toZ(e.lat)); return x > (wide ? 520 : 40) && x < v.W - 120 && y > 120 && y < (wide ? v.H - 130 : v.H * 0.42); },
     fly, spin: () => solid('free'), walk: () => { if (tours.length) stop(0, 0); }, foot: () => solid('walk'), watch: () => solid('watch'), look: (id) => { const e = live.entities.get(id); if (e && tracks.has(id)) { pick({ t: 'entity', id }); const t = tracks.get(id)!; v.goTo(v.uv(t.x, t.z, height(t.x, t.z)), wide ? 0.6 : 0.7); } else pick({ t: 'entity', id }, true); }, layer: (id) => { const l = LAYERS.find((l) => l.id === id); if (l && !l.on) { l.on = true; stale = true; } }, touched: (f) => touch.push(f), home: () => v.goTo(home, 0.74) });
   // the slower things: heights, names, sources, tours
   void (async () => { try { const M = await (await fetch('/city/meta.json')).json(); hs = { d: decodeHeight(await unpacked(await fetch('/city/height.bin?v=' + (M.v ?? M.built))), M.gw, M.gh), w: M.gw, n: M.gh, x: M.gx0, y: M.gn0, c: M.cell };

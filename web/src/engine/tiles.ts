@@ -46,10 +46,10 @@ export class City {
     return new Promise((ok, no) => { const id = ++this.jid; this.jobs.set(id, { ok, no }); this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href }); });
   }
   async init(onProgress: (s: string) => void) {
-    this.meta = await (await fetch('/city/meta.json', { cache: 'no-cache' })).json(); this.version = this.meta.v ?? this.meta.built;
+    this.meta = await (await fetch('/city/meta.json', { cache: 'no-cache' })).json(); this.version = this.meta.v ?? this.meta.built; const low = fetch('/city/trees.json?v=' + this.version).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     for (const [k, v] of Object.entries(this.meta.tiles)) this.have[k] = new Set(v.map(([x, y]) => `${x}_${y}`));
     onProgress('terrain');
-    const m = this.meta, h = decodeHeight(await unpacked(await fetch('/city/height.bin?v=' + this.version)), m.gw, m.gh);
+    this.lowTrees = await low; const m = this.meta, h = decodeHeight(await unpacked(await fetch('/city/height.bin?v=' + this.version)), m.gw, m.gh);
     this.heightData = new Float32Array(h.length); const tex = new Uint16Array(m.gw * m.gh);
     for (let r = 0; r < m.gh; r++) for (let c = 0; c < m.gw; c++) { const v = h[r * m.gw + c] / 16; this.heightData[r * m.gw + c] = v; tex[(m.gh - 1 - r) * m.gw + c] = THREE.DataUtils.toHalfFloat(v); }
     const t = new THREE.DataTexture(tex, m.gw, m.gh, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -71,7 +71,8 @@ export class City {
   /** open sea? */
   sea_(x: number, z: number): boolean { const d = this.shoreData; if (!d) return false; const [x0, z0, w, h, nw, nh] = this.shoreBox, u = Math.floor(((x - x0) / w) * nw), q = Math.floor(((z - z0) / h) * nh); return u < 0 || q < 0 || u >= nw || q >= nh ? true : d[q * nw + u] > 6; }
   /** bridges are drawn a little in front of what they cross; seen from the street that must shrink with the distance */
-  close(on: boolean) { this.mats.structure.polygonOffsetUnits = on ? -40 : -1600; }
+  close(on: boolean) { this.mats.base.uniforms.uPush.value = on ? 1 : 0; this.mats.structure.polygonOffsetUnits = on ? -40 : -1600; }
+  /** trees beside a bus lane, by tile: which, and how tall they may be (tools/lanes.ts) */ private lowTrees: Record<string, number[]> | null = null;
   waterInView = true; private shoreData: Uint8Array | null = null; private shoreBox = [0, 0, 1, 1, 1, 1]; private ray = new THREE.Raycaster();
   /** Is open sea on screen? Tested at a few points against the shore raster. */
   private seaInView(cam: THREE.PerspectiveCamera) {
@@ -102,6 +103,7 @@ export class City {
     } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t); }
     else if (t.kind === 't') {
       if (s.t) {
+        const low = this.lowTrees?.[`${t.tx}_${t.ty}`] as number[] | undefined; if (low) for (let i = 0; i < low.length; i += 2) s.t[low[i] * 4 + 3] = low[i + 1]; // branches that would hang in a bus's way
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
         const o = new THREE.Mesh(g, treeMaterial); o.position.set(t.cx, 0, t.cz); o.renderOrder = 8; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.cast = true; o.userData.depth = treeDepth; o.userData.n = s.t.length / 4; this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);
       }

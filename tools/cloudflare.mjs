@@ -2,9 +2,11 @@
 // Writes cf/*.gen.ts (the feeds, sources and rules, which a Worker cannot look up in folders) and dist-cf/ (page and tiles).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { execSync } from 'node:child_process';
 const id = process.env.CITY || 'boston', C = `cities/${id}`, city = JSON.parse(readFileSync(`${C}/city.json`, 'utf8')), url = (process.env.PUBLIC_URL || city.home || '').replace(/\/+$/, '');
 const note = '// written by tools/cloudflare.mjs\n', tiles = join(process.env.TILES_DIR || 'web/public', 'city');
 if (!existsSync(`${tiles}/meta.json`)) throw new Error(`no baked city in ${tiles}: run tools/get-city.sh`); if (!existsSync('dist/index.html')) throw new Error('run npm run build first');
+execSync(`npx tsx tools/lanes.ts ${tiles}`, { stdio: 'inherit' }); // the driving lanes, from the road surfaces
 writeFileSync('cf/city.gen.ts', `${note}(globalThis as any).__CITY__ = ${JSON.stringify(city)};\n`);
 const dirs = [`${C}/adapters`, 'server/src/adapters'], files = dirs.map((d) => (existsSync(d) ? readdirSync(d, { recursive: true }).map(String).sort().filter((f) => f.endsWith('.ts') && !/(^|[\\/])_|\.test\.ts$/.test(f)).map((f) => join(d, f)) : [])), all = files.flat();
 const reg = [], had = new Set(); for (const d of [`${C}/registry`, 'registry']) { if (!existsSync(d)) continue; const mine = readdirSync(d).filter((f) => f.endsWith('.json') && !f.startsWith('_')).sort().flatMap((f) => JSON.parse(readFileSync(join(d, f), 'utf8'))); for (const r of mine) if (!had.has(r.id)) reg.push(r); for (const r of mine) had.add(r.id); }

@@ -1,0 +1,14 @@
+/** Tells the city's own server what is used, as plain counts: no cookies, nothing about who. A browser that has opened the numbers page is left out. */
+type Hit = [string, string?, number?]; let hold: Hit[] = [], on = false, acted = false; const once = new Set<string>();
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
+export function count(what: string, detail?: string, limit = false) { if (!on) return; const k = what + (detail ?? ''); if (limit && once.has(k)) return; once.add(k); if (hold.length < 60) hold.push(detail == null ? [what] : [what, detail]); }
+function act() { if (!acted && on) { acted = true; count('active'); } }
+export function startCounting(flat: boolean) {
+  if (on || get('lv.me') || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname) || !navigator.sendBeacon) return; on = true; const day = new Date().toLocaleDateString('en-CA'), r = document.referrer, q = new URLSearchParams(location.search);
+  if (!(r && new URL(r).host === location.host)) { count('visit'); let h = ''; try { h = new URL(r).host; } catch { /* came straight here */ } const s = (q.get('utm_source') ?? '') + ' ' + h; count('from', /linkedin|lnkd/i.test(s) ? 'linkedin' : /uvec/i.test(s) ? 'uvec' : /google/i.test(s) ? 'google' : /instagram/i.test(s) ? 'instagram' : /facebook|fb\./i.test(s) ? 'facebook' : /twitter|\bt\.co|x\.com/i.test(s) ? 'x' : /pja\.fyi/i.test(s) ? 'living world' : h ? 'other site' : 'direct'); count('on', matchMedia('(pointer: coarse)').matches ? 'phone' : 'computer'); }
+  if (!get('lv.first')) { set('lv.first', day); count('new'); } if (get('lv.day') !== day) { set('lv.day', day); count('person'); } if (flat) count('flat');
+  let shown = document.visibilityState === 'visible' ? performance.now() : 0; const send = () => { if (shown) { const n = performance.now(); if (n - shown > 1000) hold.push(['secs', '', Math.min(120, (n - shown) / 1000)]); shown = document.visibilityState === 'visible' ? n : 0; } if (!hold.length) return; const b = JSON.stringify(hold); hold = []; navigator.sendBeacon('/api/tally', b); };
+  setTimeout(send, 2500); setInterval(() => { if (document.visibilityState === 'visible') send(); }, 60000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(); else shown = performance.now(); }); addEventListener('pagehide', send);
+  for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, act, { capture: true, passive: true });
+  addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest?.('a[href^="http"]'); if (a) count('site', a.closest('article')?.querySelector('strong')?.textContent ?? a.closest('.panel')?.querySelector('h2')?.textContent ?? undefined); }, true);
+}

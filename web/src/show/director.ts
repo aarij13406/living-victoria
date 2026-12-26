@@ -6,6 +6,7 @@ import type { Entity } from '../../../shared/model.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
 import { h, safeUrl, svg } from '../ui/dom.ts';
 import type { Roam } from './roam.ts';
+import { count } from './count.ts';
 
 /** "Watch": the camera goes by itself from one live thing to the next, and says what it is looking at. */
 export class Director {
@@ -14,7 +15,7 @@ export class Director {
     this.bar.append(this.pic, h('div', { class: 'cap' }, h('p', {}, h('u'), 'Watching live'), this.b, this.s, this.prog), h('div', { class: 'btns' }, h('button', { onclick: () => this.next() }, 'Next'), h('button', { class: 'pri', onclick: () => this.hold() }, 'Stay here'), h('button', { 'aria-label': 'Stop watching', onclick: () => this.stop() }, svg('M6 6l12 12M18 6L6 18', 15)))); document.getElementById('ui')!.append(this.bar);
     en.canvas.addEventListener('pointerdown', () => { if (this.on) this.hold(); }, true); addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.on) { e.stopImmediatePropagation(); this.stop(); } }, true);
   }
-  start() { if (this.on) return; this.on = true; this.i = 0; this.app.close(); this.app.select(null); document.body.classList.add('watching'); this.bar.hidden = false; this.next(); this.timer = setInterval(() => { const k = (performance.now() - this.at) / 15000; this.prog.style.transform = `scaleX(${Math.min(1, k)})`; if (k >= 1) this.next(); }, 200); }
+  start() { if (this.on) return; count('watch'); this.on = true; this.i = 0; this.app.close(); this.app.select(null); document.body.classList.add('watching'); this.bar.hidden = false; this.next(); this.timer = setInterval(() => { const k = (performance.now() - this.at) / 15000; this.prog.style.transform = `scaleX(${Math.min(1, k)})`; if (k >= 1) this.next(); }, 200); }
   /** leaves the camera where it is, in the visitor's hands */
   hold() { if (!this.on) return; this.on = false; clearInterval(this.timer as any); this.bar.hidden = true; document.body.classList.remove('watching'); this.en.rig.drift = 0; }
   stop() { this.hold(); if (this.roam.way) this.roam.end(); }

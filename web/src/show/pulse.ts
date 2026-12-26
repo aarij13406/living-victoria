@@ -4,6 +4,7 @@ import { layerOfEvent } from '../live/layers.ts';
 import type { Entity } from '../../../shared/model.ts';
 import { CITY } from '../../../shared/city.ts';
 import { h, svg } from '../ui/dom.ts';
+import { count } from './count.ts';
 
 export interface Beat { id: string; t: number; icon: string; text: string; sub?: string; go?: string; hot?: number }
 const KN = (v: number) => `${Math.round(v * 1.944)} knots`, name = (s: string) => (s.length > 34 ? s.slice(0, 32).trimEnd() + '…' : s);
@@ -31,7 +32,7 @@ export class Pulse {
   private draw() {
     const now = this.live.now(), ago = (t: number) => { const s = Math.max(0, (now - t) / 1000); return s < 50 ? 'now' : s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`; }; this.beats.sort((a, b) => b.t - a.t);
     const L = [...this.beats.filter((b) => now - b.t < 6e5).slice(0, 5), ...this.beats.filter((b) => now - b.t >= 6e5).slice(0, 3)].slice(0, 6), key = (b: Beat) => b.id + b.text, old = new Map([...this.list.children].map((c) => [(c as any).k, c]));
-    const N = L.map((b) => { const o = old.get(key(b)) as HTMLElement | undefined; if (o) { o.querySelector('em')!.textContent = ago(b.t); return o; } const li = h('li', {}, h('button', { onclick: () => b.go && this.go(b.go) }, svg(ICONS[b.icon] ?? b.icon, 16), h('span', {}, b.text, b.sub ? h('small', {}, b.sub) : null), h('em', {}, ago(b.t)))); (li as any).k = key(b); li.className = 'new'; setTimeout(() => (li.className = ''), 700); return li; });
+    const N = L.map((b) => { const o = old.get(key(b)) as HTMLElement | undefined; if (o) { o.querySelector('em')!.textContent = ago(b.t); return o; } const li = h('li', {}, h('button', { onclick: () => { if (b.go) { count('now'); this.go(b.go); } } }, svg(ICONS[b.icon] ?? b.icon, 16), h('span', {}, b.text, b.sub ? h('small', {}, b.sub) : null), h('em', {}, ago(b.t)))); (li as any).k = key(b); li.className = 'new'; setTimeout(() => (li.className = ''), 700); return li; });
     for (const c of [...this.list.children]) if (!N.includes(c as any)) c.remove(); N.forEach((n, i) => { if (this.list.children[i] !== n) this.list.insertBefore(n, this.list.children[i] ?? null); });
   }
 }

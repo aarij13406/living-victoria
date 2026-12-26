@@ -7,6 +7,8 @@ import type { Runner } from '../server/src/core/runtime.ts';
 import type { Intelligence } from '../server/src/intel/engine.ts';
 import type { SourceRecord } from '../shared/model.ts';
 import { CfDb } from './db.ts';
+import { Tally } from './tally.ts';
+import { CITY } from '../shared/city.ts';
 
 /**
  * The live city: the same feeds, store and rules as server/src/main.ts, held by one Durable Object and streamed to everyone.
@@ -19,7 +21,7 @@ const enc = new TextEncoder(), pack = (s: string) => new Uint8Array(deflateRawSy
 interface Viewer { c: ReadableStreamDefaultController<Uint8Array>; gz: boolean; ip: string }
 
 export class Hub extends DurableObject<Env> {
-  private store!: Store; private runners: Runner[] = []; private registry: SourceRecord[] = []; private intel!: Intelligence; private db!: CfDb;
+  private store!: Store; private runners: Runner[] = []; private registry: SourceRecord[] = []; private intel!: Intelligence; private db!: CfDb; private tally!: Tally; private names = { at: 0, set: new Set<string>() };
   private due = new Map<string, number>(); private busy = new Set<string>(); private seen = new Map<string, string>(); private viewers = new Set<Viewer>(); private snap: { raw: string; gz: Uint8Array } | null = null;
   private at = { flush: 0, clock: 0, frame: 0, events: 0, prune: 0, intel: 0 }; private born = Date.now(); private beatAt = 0; private img = { at: 0, set: new Set<string>() };
 
@@ -28,7 +30,7 @@ export class Hub extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       // read here and not at the top: some feeds make a random salt as they load, which Cloudflare allows only once a request is running
       const [{ ADAPTERS, REGISTRY, RULES }, { Store }, { Runner }, { Intelligence }] = await Promise.all([import('./feeds.gen.ts'), import('../server/src/core/store.ts'), import('../server/src/core/runtime.ts'), import('../server/src/intel/engine.ts')]);
-      const db = (this.db = new CfDb(ctx.storage.sql)); this.store = new Store(); this.registry = REGISTRY; this.intel = new Intelligence(this.store, db as any, RULES);
+      const db = (this.db = new CfDb(ctx.storage.sql)); this.tally = new Tally(ctx.storage.sql, CITY.tz); this.store = new Store(); this.registry = REGISTRY; this.intel = new Intelligence(this.store, db as any, RULES);
       this.store.onDelta((d) => { this.snap = null; if (this.viewers.size) this.send(`event: d\ndata: ${JSON.stringify(d)}\n\n`); });
       const off = process.env.DISABLE_ADAPTERS ? new RegExp(process.env.DISABLE_ADAPTERS.split(',').join('|')) : null;
       ADAPTERS.filter((a) => !off?.test(a.id)).forEach((a, i) => { const r = new Runner(a, this.store, db as any, process.env, (_f, ms) => { this.due.set(a.id, Date.now() + ms); return 0 as any; }); this.runners.push(r); r.start(i * 150); });
@@ -44,6 +46,7 @@ export class Hub extends DurableObject<Env> {
       const id = r.adapter.id; if (this.busy.has(id) || r.health.state === 'dormant' || (this.due.get(id) ?? Infinity) > now + BEAT / 2) continue;
       this.due.delete(id); this.busy.add(id); void r.tick().catch((e) => console.error(id, String(e))).finally(() => this.busy.delete(id));
     }
+    this.safe('tally', () => this.tally.save());
     this.safe('keep', () => {
       if (now - this.at.frame > FRAME - 2000 && now - this.born > 20e3) { this.at.frame = now; this.db.writeFrame(this.store); }
       if (now - this.at.events > 60e3) { this.at.events = now; this.db.writeEvents(this.store, this.seen); this.db.save(); for (const r of this.runners) r.checkStale(); }
@@ -80,6 +83,8 @@ export class Hub extends DurableObject<Env> {
     const u = new URL(req.url), q = u.searchParams, num = (k: string, d: number) => { const v = q.get(k), n = Number(v); return v && Number.isFinite(n) ? n : d; }, store = this.store, db = this.db;
     switch (u.pathname) {
       case '/api/stream': return this.stream(req);
+      case '/api/tally': { if (req.method !== 'POST') return this.json({ error: 'post only' }, 405); const o = req.headers.get('origin'); if (o && new URL(o).host !== u.host) return this.json({ error: 'not from here' }, 403); if (Number(req.headers.get('content-length') ?? 0) > 4000) return this.json({ error: 'too long' }, 413); if (Date.now() - this.names.at > 60e3) this.names = { at: Date.now(), set: new Set([...store.entities.values()].filter((e) => e.props.layer).map((e) => e.label)) }; return this.tally.take(await req.text(), req.headers.get('cf-connecting-ip') ?? '?', (n) => this.names.set.has(n)) ? new Response(null, { status: 204 }) : this.json({ error: 'no' }, 429); }
+      case '/api/stats': return this.json({ today: this.tally.day(), live: this.viewers.size, days: this.tally.read() });
       case '/api/snapshot': return this.json(this.snapshot().raw);
       case '/api/health': { const up = this.runners.filter((r) => r.health.state === 'ok').length; return this.json({ ok: up > 0, sources: { ok: up, total: this.runners.length }, entities: store.entities.size, events: store.events.size, viewers: this.viewers.size, uptimeS: Math.round((Date.now() - this.born) / 1000), rowsWritten: db.written, trouble: this.runners.filter((r) => r.health.error).map((r) => `${r.adapter.id}: ${r.health.error}`.slice(0, 160)) }); }
       case '/api/sources': { const past = new Map(db.health().map((h) => [h.id, h])); return this.json(this.registry.map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; }), 200, 'public, max-age=30'); }

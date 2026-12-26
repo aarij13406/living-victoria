@@ -14,7 +14,8 @@ export const MATS = Object.fromEntries(PAL.map(([n], i) => [n, i]));
 
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL;
-void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vAcross=A.y/127.5-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*viewMatrix*w; }`
+uniform float uPush;
+void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vAcross=A.y/127.5-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*viewMatrix*w; if(uPush>0.) gl_Position.z-=projectionMatrix[3][2]*min(.22,4./max(gl_Position.w,.1)); }`
   ;
 
 const FRAG = COMMON_FRAG + /* glsl */ `
@@ -90,7 +91,8 @@ void main(){
 
 const VERT_S = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; uniform vec3 uPal[41]; uniform float uGrass; varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; varying vec4 vI; varying vec3 vC;
-void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; int m=int(A.x+.5); vAcross=A.y/127.5-1.; vAlong=pos4.w*8191.75; bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25; bool road=m>=28&&m<=34||m==39; vI=vec4(A.x,A.z*.25,A.w,road?2.:veg?1.:0.); vC=uPal[m]; if(veg) vC=mix(vC,vec3(.44,.43,.28),(1.-uGrass)*.4); gl_Position=projectionMatrix*viewMatrix*w; }`;
+uniform float uPush;
+void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; int m=int(A.x+.5); vAcross=A.y/127.5-1.; vAlong=pos4.w*8191.75; bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25; bool road=m>=28&&m<=34||m==39; vI=vec4(A.x,A.z*.25,A.w,road?2.:veg?1.:0.); vC=uPal[m]; if(veg) vC=mix(vC,vec3(.44,.43,.28),(1.-uGrass)*.4); gl_Position=projectionMatrix*viewMatrix*w; if(uPush>0.) gl_Position.z-=projectionMatrix[3][2]*min(.22,4./max(gl_Position.w,.1)); }`;
 const FRAG_S = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong,vAcross; varying vec2 vL; varying vec4 vI; varying vec3 vC; uniform float uMode,uMaskLo;
 void main(){
@@ -106,7 +108,7 @@ void main(){
 export function groundMaterial(mode: 'base' | 'overlay' | 'structure' | 'far' | 'faroverlay') {
   const far = mode.startsWith('far'), ov = mode === 'overlay' || mode === 'faroverlay';
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
+    uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, /** seen from the street, bare ground gives way to the thin road laid on it */ uPush: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
     vertexShader: SWIFT ? VERT_S : VERT, fragmentShader: SWIFT ? FRAG_S : FRAG, side: mode === 'structure' || mode === 'base' || mode === 'far' ? THREE.DoubleSide : THREE.FrontSide,
   });
   if (ov) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -6; }

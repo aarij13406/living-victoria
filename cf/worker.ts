@@ -13,7 +13,7 @@ export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method not allowed' }, 405);
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && u.pathname === '/api/tally')) return json({ error: 'method not allowed' }, 405);
     const hub = () => env.HUB.get(env.HUB.idFromName('city'), { locationHint: 'wnam' }).fetch(req);
     try {
       if (!SHARED.some(([re]) => re.test(u.pathname)) || req.method !== 'GET') return await hub();
