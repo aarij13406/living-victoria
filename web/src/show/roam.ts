@@ -34,7 +34,7 @@ export class Roam {
   // ---- starting and stopping
   private begin(w: Way) {
     if (!this.live_) { this.live_ = true; this.dof = this.en.post.dof; this.en.post.dof = 0; this.attach(); this.en.city.close(true); document.body.classList.add('roaming'); U.uTrafficOn.value = 0; }
-    this.way = w; this.lookY = this.lookP = 0; this.dist = 1; this.pull = 1; this.lift = 0; this.keys.clear(); this.stick = [0, 0]; this.k = 0; this.en.rig.follow = null; this.app.close(); this.en.rig.own = (dt) => this.step(Math.min(dt, 0.06)); this.bar.hidden = false; this.draw();
+    this.way = w; this.lookY = this.lookP = 0; this.dist = 1; this.pull = 1; this.lift = 0; this.keys.clear(); this.stick = [0, 0]; this.k = 0; this.en.rig.follow = null; this.app.here?.set(null); this.app.close(); this.en.rig.own = (dt) => this.step(Math.min(dt, 0.06)); this.bar.hidden = false; this.draw();
   }
   end(fly = true) {
     if (!this.way) return; const c = this.en.rig.cam.position, a = this.hd; this.way = null; this.live_ = false; this.id = null; this.craft = null; for (const f of this.off) f(); this.off = []; this.en.post.dof = this.dof; this.en.city.close(false); U.uTrafficOn.value = 1; this.bar.hidden = this.cock.hidden = this.pad.hidden = true; document.body.classList.remove('roaming', 'seated');

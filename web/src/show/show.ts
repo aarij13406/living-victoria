@@ -30,10 +30,11 @@ export class Show {
   private builders() { return KIND.flatMap(([l]) => this.of(l)); }
   /** one thing after another is named on the map while the opening stands */
   private next() {
-    if (this.hero.hidden) return; const E = [...this.of('startups'), ...this.of('companies').slice(0, 30), ...this.of('founder-support')].filter((e) => this.s.onScreen(e.id)), B = this.kinds('bus').filter((e) => this.s.onScreen(e.id)), V = this.kinds('vessel', 'ferry').filter((e) => this.s.onScreen(e.id)); this.i++;
+    if (this.hero.hidden || this.gone) return; const E = [...this.of('startups'), ...this.of('companies').slice(0, 30), ...this.of('founder-support')].filter((e) => this.s.onScreen(e.id)), B = this.kinds('bus').filter((e) => this.s.onScreen(e.id)), V = this.kinds('vessel', 'ferry').filter((e) => this.s.onScreen(e.id)); this.i++;
     const from = this.i % 5 === 3 && B.length ? B : this.i % 5 === 0 && V.length ? V : E; if (from.length) this.s.spot(from[(this.i * 7) % from.length].id);
   }
-  dismiss() { if (this.hero.hidden) return; this.hero.classList.add('bye'); clearInterval(this.timer as any); this.s.spot(null); setTimeout(() => { this.hero.hidden = true; document.body.classList.remove('showing'); }, 380); }
+  private gone = false;
+  dismiss() { if (this.hero.hidden || this.gone) return; this.gone = true; this.hero.classList.add('bye'); clearInterval(this.timer as any); this.s.spot(null); setTimeout(() => { this.hero.hidden = true; document.body.classList.remove('showing'); }, 380); }
   private refresh() {
     const n = { startups: this.of('startups').length, companies: this.of('companies').length, help: this.of('founder-support').length, bus: this.kinds('bus').length, sea: this.kinds('vessel', 'ferry').length, air: this.kinds('aircraft', 'helicopter').length, cam: this.kinds('camera').length, wild: this.kinds('wildlife').length }, sig = JSON.stringify(n); if (sig === this.sig) return; this.sig = sig; const all = n.startups + n.companies + n.help;
     this.hero.querySelector('.say')!.textContent = `${all || 'The'} startups, companies and founder programs, with BC Transit buses, ships and planes moving around them. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything to see what it is and visit it.`;
