@@ -8,6 +8,7 @@
   "workers_dev": true, // for victoria.uvec.ca: add "routes": [{ "pattern": "victoria.uvec.ca", "custom_domain": true }] once uvec.ca is in the same Cloudflare account
   "assets": { "directory": "./dist-cf", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "d1_databases": [{ "binding": "DB" }], // the visitor counts; made by the first deploy
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   "triggers": { "crons": [] },
   "alias": { "ws": "./cf/ws-stub.ts" },

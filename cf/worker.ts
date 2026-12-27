@@ -4,6 +4,7 @@
  */
 import type { Env } from './env.ts';
 import { HOSTS, REGISTRY } from './known.gen.ts';
+import { Counts } from './tally.ts';
 export { Hub } from './hub.ts';
 
 const json = (o: unknown, status: number, h: Record<string, string> = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
@@ -21,7 +22,14 @@ async function feed(target: string, keep: number): Promise<Response> {
 const FAST = /^(bct\.tmix\.se\/gtfs-realtime|ais\.openwaters\.io|opendata\.adsb\.fi|api\.adsb\.lol)/;
 /** what a camera or a wildlife photo may be fetched from */
 const PICTURES = /^https:\/\/(www\.drivebc\.ca\/images\/|(www\.)?uvec\.ca\/|inaturalist-open-data\.s3\.amazonaws\.com\/photos\/|static\.inaturalist\.org\/photos\/)/;
+const counts = new Counts('America/Vancouver', async () => { const r = await feed('https://www.uvec.ca/data/companies.json', 3600), j: any = await r.json(); return (Array.isArray(j) ? j : j.companies ?? j.places ?? []).map((p: any) => String(p.name ?? '').trim()).filter(Boolean); });
+async function count(req: Request, db: D1Database, u: URL): Promise<Response> {
+  if (u.pathname === '/api/stats') return json(await counts.read(db), 200);
+  const o = req.headers.get('origin'); if (req.method !== 'POST') return json({ error: 'post only' }, 405); if (o && new URL(o).host !== u.host) return json({ error: 'not from here' }, 403); if (Number(req.headers.get('content-length') ?? 0) > 4000) return json({ error: 'too long' }, 413);
+  return (await counts.take(db, await req.text(), req.headers.get('cf-connecting-ip') ?? '')) ? new Response(null, { status: 204 }) : json({ error: 'no' }, 429);
+}
 async function direct(req: Request, env: Env, u: URL): Promise<Response | null> {
+  if (env.DB && (u.pathname === '/api/tally' || u.pathname === '/api/stats')) return count(req, env.DB, u);
   if (u.pathname.startsWith('/api/feed-kept/')) { const n = /^\/api\/feed-kept\/([\w-]+\.json)$/.exec(u.pathname)?.[1]; return n && same(req) ? feed(`${env.FEED_MIRROR}/${n}`, 900) : json({ error: 'no' }, 403); }
   if (u.pathname === '/api/feed') {
     let t: URL; try { t = new URL(u.searchParams.get('u') ?? ''); } catch { return json({ error: 'bad address' }, 400); }
